@@ -1,7 +1,32 @@
 # OCTOR
 
-Plataforma web de documentação e orientação de processos: captura de ações no navegador, guias visuais, equipes e treinamentos com avaliação.
+> **Projeto principal do portfólio** · [Abrir aplicação](https://octor.app.br) · [Documentação](docs/README.md) · [Código-fonte](https://github.com/viituux/octor)
 
+![Angular](https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white) ![Django](https://img.shields.io/badge/Django-DRF-092E20?logo=django&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-336791?logo=postgresql&logoColor=white) ![Chrome](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)
+
+## Visão geral
+
+O OCTOR transforma a execução de tarefas repetitivas em guias visuais reutilizáveis. A extensão do Chrome captura ações, seletores e capturas de tela; o backend organiza guias, equipes, treinamentos e avaliações; o frontend oferece o editor, a biblioteca e o acompanhamento dos resultados. A geração de instruções e o **Manual por URL** usam Gemini no backend.
+
+## Destaques
+
+- Gravação de passos com contexto, seletores e verificações de consistência.
+- Editor de guias com instruções apoiadas por IA e narração.
+- **Me guie:** destaca elementos da interface enquanto o usuário executa a tarefa.
+- **Manual por URL:** gera um rascunho a partir de regiões de uma página para revisão.
+- Treinamentos com quiz obrigatório, ranking, estrelas e comentários.
+- Conta, sessões, notificações internas, favoritos, lixeira e equipes.
+
+## Stack principal
+
+| Camada | Tecnologia |
+| --- | --- |
+| Interface | Angular 19 |
+| API | Django + Django REST Framework |
+| Dados | PostgreSQL e Redis |
+| Extensão | Chrome Manifest V3 |
+| Infraestrutura | Docker Compose |
+| IA | Gemini (no backend) |
 ## Documentação
 
 - **[Continuidade para outro agente](docs/CONTINUIDADE-AGENTE.md)**: decisões recentes, publicação, validações e pendências.
@@ -98,3 +123,11 @@ com entrada de imagem e saída JSON e reinicie a API e o worker do manual.
 Carregue a extensão atualizada, abra Manual por URL e informe um objetivo.
 Para validar a troca de conta, use um perfil de teste no YouTube, confira o
 menu e a lista de contas capturados e revise o rascunho antes de criar o guia.
+
+---
+
+## Autor
+
+**João Victor Marques de Lima da Luz** - Desenvolvedor de Software | Full Stack - Manaus, AM
+
+[Portfólio](https://joao-victor-marques-full-stack-developer-prv548ur7x.openbot.site) · [LinkedIn](https://linkedin.com/in/joao-victor-marques) · [GitHub](https://github.com/viituux) · joaomarques210103@gmail.com
