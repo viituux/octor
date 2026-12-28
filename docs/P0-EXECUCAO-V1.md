@@ -1,4 +1,4 @@
-# OCTOR Web v1 + Extensão 1.2.5: execução dos 6 P0
+# OCTOR Web v1 + Extensão 1.2.6: execução dos 6 P0
 
 Atualizado em 28/12/2026. Ramo de trabalho: `codex/p0-fundacao-v1`, a partir de `master` (`dbfb4fdc`). Nada foi enviado à Chrome Web Store, nenhuma alteração foi feita em produção e o PR #1 não foi mesclado.
 
@@ -20,12 +20,12 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 
 - `.gitignore` deixou de ignorar `/front/tests/`, `/extensao/tests/`, `/back/**/test_*.py` e `/back/**/tests.py`. Testes passam a ser versionados.
 - `.github/workflows/ci.yml` com três jobs em `ubuntu-latest`:
-  - Backend: Python 3.13, `manage.py check`, `makemigrations --check --dry-run` e testes com `config.test_settings` (SQLite em memória, sem serviço externo). O comando inicial roda `manuals.tests videos.tests guides.tests_test_authorization`; `ai.tests` entra quando as 7 falhas conhecidas do item (d) forem corrigidas.
+  - Backend: Python 3.13, `manage.py check`, `makemigrations --check --dry-run` e testes com `config.test_settings` (SQLite em memória, sem serviço externo). O comando roda `manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests`; as 7 falhas conhecidas de `ai.tests` foram corrigidas no item (d).
   - Frontend: Node 24, `npm ci`, `npm run build` e `node --test tests/*.test.cjs`.
   - Extensão: Node 24, `node --check *.js` e `node --test tests/*.test.cjs`.
-- Testes novos: `extensao/tests/playback-policy.test.cjs` (7), `front/tests/playback-consent.test.cjs` (3), `back/manuals/tests.py` (3) e `back/videos/tests.py` (2).
+- Testes novos: `extensao/tests/playback-policy.test.cjs` (7), `front/tests/playback-consent.test.cjs` (3), `front/tests/public-recovery.test.cjs` (9), `back/manuals/tests.py` (3), `back/videos/tests.py` (2), `back/guides/tests_public_demo.py` (6), `back/accounts/tests.py` (22) e `back/ai/tests.py` (28).
 - Comandos locais equivalentes:
-  - `cd back; python manage.py test manuals.tests videos.tests --settings=config.test_settings --noinput`
+  - `cd back; python manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput`
   - `cd front; npm run build; node --test tests/*.test.cjs`
   - `cd extensao; node --test tests/*.test.cjs`
 - O teste do front importa `playback-consent.ts` direto no Node 24 (remoção de tipos nativa). Por isso o CI usa Node 24.
@@ -67,23 +67,27 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 - `docs/POLITICA-DE-PRIVACIDADE-EXTENSAO-RASCUNHO.md` continua como rascunho separado; a versão pública está no componente.
 - Pendente externo: dados jurídicos, conta de desenvolvedor (US$ 5), conta demo com dados fictícios, screenshots e preenchimento da ficha da loja. `docs/CHROME-WEB-STORE-PUBLICACAO.md` foi atualizado com o status das permissões.
 
-## (c) Landing, guia demo aberto e recuperação de senha `[pendente]`
+## (c) Landing, guia demo aberto e recuperação de senha `[feito no código; envio real e conteúdo final pendentes de conta/decisão]`
 
-- Landing: hoje `/` redireciona para `/guides` (e daí para `/login`). Tarefa: componente público em `/` com proposta, botões "Criar conta", "Entrar" e "Ver guia de demonstração".
-- Guia demo sem login: tarefa de backend com endpoint público somente leitura para um guia marcado como demo (flag no guia ou registro de configuração), servindo passos e imagens sem dados de clientes; alternativa de menor risco é um JSON estático versionado em `front/public/demo/` e uma rota pública `/demo`. Precisa de decisão de conteúdo e de um guia real de exemplo.
-- Recuperação de senha: hoje "Esqueci minha senha" abre `mailto:suporte@octor.app.br`. Tarefa: endpoints `POST /api/auth/password-reset/` (sempre 202, sem revelar se o e-mail existe) e `POST /api/auth/password-reset/confirm/` (token de uso único com validade curta), templates de e-mail, páginas no front e throttle. O envio depende de conta Resend, chave de API e domínio verificado; até lá, o Django pode usar SMTP de teste em desenvolvimento.
-- Critério de aceite: usuário anônimo vê a landing, abre o guia demo e conclui a leitura; pedido de recuperação chega por e-mail e troca a senha; link expirado mostra mensagem clara.
+- Landing em `/` (`front/src/app/components/landing/landing.component.ts`): cabeçalho com logo, "Como funciona", "Guia de exemplo" (`/demo`), "Planos", "Perguntas", "Entrar"/"Criar conta grátis" (logado vê "Abrir meus guias"); seções hero, player do guia demo, como funciona (gravar, ficar pronto, compartilhar), ilustração do editor, para quem é, planos (Free + Pilotos sob convite, sem checkout ou cobrança), FAQ em acordeão com `aria-expanded`/`aria-controls`, CTA final e rodapé com privacidade e contato. Layout responsivo a partir de 360 px, link "Pular para o conteúdo", `prefers-reduced-motion`. Título e metadados em `front/src/index.html`.
+- Guia demo sem login: `GET /api/public/demo/` (`back/guides/public_demo.py`) é somente leitura, sem autenticação, sem consulta ao banco e com throttle `PUBLIC_DEMO_THROTTLE` (60/min). Serve o conteúdo fixo "Como cadastrar um produto" (Loja Exemplo, 6 passos com texto, descrição de imagem e `/demo/passo-N.svg`), além dos limites do plano Free; não expõe id, dono, e-mail ou status. `GET /api/public/plan/` devolve os mesmos limites para a landing não divergir do servidor (`FREE_PLAN_MAX_GUIDES`, `FREE_PLAN_DAILY_AI_TOKENS`). As ilustrações SVG ficam em `front/public/demo/` (passos 1 a 6 e `editor-preview.svg`). A página `/demo` e o player embutido na landing (`demo-page.component.ts`, `demo-player.component.ts`) têm estado de carregamento, erro com "Tentar novamente", navegação Anterior/Próximo/Concluir e contador anunciado.
+- Recuperação de senha:
+  - Backend: `POST /api/auth/password/reset/` e `POST /api/auth/password/reset/confirm/` (`back/accounts/password_reset.py`, rotas em `accounts/urls.py`). O pedido responde sempre 202 com a mesma mensagem genérica para e-mail existente, inexistente, inativo ou só-Google; limite por IP (`PASSWORD_RESET_IP_THROTTLE`, padrão 10/min) e por e-mail (`PASSWORD_RESET_EMAIL_THROTTLE`, padrão 3/15m, chave de cache com hash do e-mail). Tokens de 32 bytes aleatórios, persistidos só como SHA-256 em `PasswordResetToken` (migração `accounts/0009_passwordresettoken.py`), validade `PASSWORD_RESET_TTL_MINUTES` (padrão 30), uso único, novos pedidos invalidam os anteriores.
+  - Confirmação: valida a senha pelos validadores do Django, marca o token como usado, troca a senha, invalida os demais tokens da conta e incrementa `UserSettings.session_version` (revoga sessões web e da extensão). Conta só-Google recebe e-mail com instrução de entrar pelo Google e não ganha senha local. Respostas com `Cache-Control: no-store`, `Pragma: no-cache` e `Referrer-Policy: no-referrer`.
+  - E-mail: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_REPLY_TO` e `RESEND_API_URL` (padrão `https://api.resend.com/emails`) por ambiente; o link usa `PUBLIC_APP_URL`, nunca o cabeçalho Host. Sem chave Resend, usa o backend de e-mail do Django (`EMAIL_HOST`/`EMAIL_BACKEND`); sem nenhum dos dois, o backend padrão é `dummy` para não gravar token em log. Falha do provedor é registrada sem token nem corpo e o visitante continua vendo a resposta genérica. Nenhuma chave real está no repositório.
+  - Frontend: `/esqueci-senha` e `/redefinir-senha` públicas, "Esqueci minha senha" no login aponta para `/esqueci-senha`; o token é lido da query, removido da URL com `location.replaceState('/redefinir-senha')`, fica só em memória, e o interceptor não envia sessão a endpoints `public/` nem `auth/password/reset*`; sucesso limpa a sessão local e leva ao login com a mensagem de senha alterada; link inválido/expirado mostra "Este link expirou ou já foi usado. Peça um novo link.".
+- Validação local: `accounts.tests` (22), `guides.tests_public_demo` (6) e `front/tests/public-recovery.test.cjs` (9), além de `npm run build`.
+- Pendente externo: conta Resend, domínio verificado com SPF/DKIM/DMARC e chave no servidor para o teste ponta a ponta com e-mail real; aprovação final do conteúdo da landing e do guia demo; valores definitivos do plano Free.
 
-## (d) Lote de IA resiliente `[parcial, com falhas no master]`
+## (d) Lote de IA resiliente `[feito; teto oficial de Free/Pro pendente de aprovação]`
 
-- O master já recebeu fila de provedores e contingência Gemini/OpenAI (`0abeb853`, `e625d628`), além de circuito (`AI_CIRCUIT_FAILURES`, `AI_CIRCUIT_SECONDS`) e limites por política em `back/ai/usage.py`.
-- Problema encontrado neste ramo: rodando `cd back; python manage.py test ai.tests --settings=config.test_settings --noinput`, 7 de 16 testes falham no HEAD `dbfb4fdc` (mensagens de erro diferentes das esperadas e respostas 503 em cenários que deveriam gerar ou retornar 409). As falhas não são causadas por este ramo; indicam que os commits recentes de IA não atualizaram testes e/ou contrato.
-- Tarefas para fechar o P0:
-  1. Corrigir os 7 testes ou o código que eles cobrem e incluí-los no CI (`ai.tests`).
-  2. No lote, parar no primeiro 429/503 do provedor, preservar os textos já gerados e marcar o restante como pendente, sem repetir o lote inteiro.
-  3. Confirmar o disjuntor por provedor e a retomada após `AI_CIRCUIT_SECONDS`.
-  4. Teto de custo em BRL configurável por política, com mensagem pública neutra e sem vazar credenciais.
-  5. Testes de integração simulando 429, 503, timeout e teto atingido.
+- O lote (`back/ai/tasks.py`, `generate_steps`) usa somente o primeiro provedor configurado (sem troca automática de provedor no meio do lote) e grava cada passo com transação curta antes de chamar o provedor de novo; nenhuma transação fica aberta durante a chamada de rede.
+  - Para no primeiro 429, 503, 401, 402, 403, timeout/erro de rede, conflito de edição ou bloqueio de política/orçamento/circuito, sem repetir o lote nem o passo que falhou. O gateway não repete 429/503 (só conexão que nem chegou ao servidor); 429 abre o circuito na hora.
+  - Respostas de erro do lote trazem `detail` neutro com "N de M passos" e os campos `updated_steps`, `preserved_steps`, `total_steps` e `reason`; conflito responde 409 (passos anteriores preservados), limite/orçamento responde 429 e os demais 503. Erros de configuração/limite em passo único continuam com o contrato anterior.
+  - `configured_providers` volta a aceitar `LLM_API_KEY`/`LLM_PROVIDER`/`LLM_MODEL` quando não há opções de provedor cadastradas, o que corrigiu boa parte das falhas antigas.
+- Seed idempotente: `python manage.py seed_ai_defaults` (`back/ai/management/commands/seed_ai_defaults.py`; aceita `--dry-run`) cria/atualiza `AIPolicy(scope='system', scope_key='system')` e os `AIPrice` de texto Gemini/OpenAI e de narração Gemini a partir de `AI_SYSTEM_*`, `*_MODEL` e `AI_PRICE_*` de `back/.env`. Os padrões (`AI_SYSTEM_DAILY_TOKENS=200000`, `AI_SYSTEM_MONTHLY_TOKENS=3000000`, `AI_SYSTEM_MONTHLY_BUDGET_BRL=100.00`, `AI_SYSTEM_ALERT_PERCENT=80` e preços por milhão) são placeholders de homologação documentados em `back/.env.example`; o teto oficial de Free/Pro e a tabela oficial de preços dependem do Fundador/CFO.
+- Testes (`back/ai/tests.py`, 28 no total, todos no CI): atualizados os 7 que falhavam para o contrato novo e adicionados cenários de lote com 429 no 3º de 5 passos (2 salvos, 3 preservados, 3 chamadas), 503 no primeiro/meio/último passo sem retry, 401/402/403, orçamento estourado, conflito no 2º passo mantendo o 1º, passo confirmado no banco antes da chamada seguinte, `seed_ai_defaults` (política, preços, idempotência, orçamento negativo).
+- Pendente externo: aprovar teto oficial e preços; rodar o seed no banco de homologação/produção quando o teto for definido.
 
 ## PR #1 (Manual por URL): avaliação
 
@@ -94,16 +98,17 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 
 ## Checklist ponta a ponta antes de publicar `[pendente]`
 
-- [ ] CI verde no PR, incluindo `ai.tests` após o item (d).
-- [ ] Landing em `/` e guia demo abertos sem login.
+- [ ] CI verde no PR, incluindo `ai.tests` e `accounts.tests` (validado localmente; rodar no PR).
+- [x] Landing em `/` e guia demo abertos sem login (validado por testes e build local; conteúdo depende de aprovação).
 - [ ] `/privacidade` acessível sem login e texto aprovado juridicamente; URL enviada à ficha da loja.
-- [ ] Cadastro, login, convite e recuperação de senha por e-mail real (Resend) testados.
-- [ ] Conta demo com dados fictícios e screenshots reais.
-- [ ] Extensão empacotada na versão 1.2.5: gravar, finalizar e abrir o guia no editor.
+- [ ] Cadastro, login, convite e recuperação de senha por e-mail real (Resend) testados (código e envio simulados validados localmente; falta conta/domínio Resend).
+- [ ] Conta demo com dados fictícios e screenshots reais (ilustrações SVG do demo criadas; screenshots da extensão ainda não).
+- [ ] Extensão empacotada na versão 1.2.6: gravar, finalizar e abrir o guia no editor.
 - [ ] Me guie em domínio de cliente: diálogo lista os domínios, consentimento recusado bloqueia, consentimento aceito abre a aba e conclui o treinamento.
 - [ ] Me guie bloqueia navegação de topo para domínio fora do consentimento, sem quebrar CDN/API do site guiado.
 - [ ] Manual por URL oculto no menu, nas rotas, no tour e na API (404) com as chaves padrão.
 - [ ] Geração de vídeo sem botão e com API 404.
-- [ ] Lote de IA: 429/503 para o lote preservando textos já gerados, disjuntor atuando e teto em BRL respeitado.
+- [x] Lote de IA: 429/503/401/402/403 param o lote preservando textos já gerados, disjuntor atuando e teto em BRL respeitado (testes automatizados; falta validar com chave real em homologação).
+- [ ] `seed_ai_defaults` executado no banco de homologação/produção com o teto oficial aprovado pelo Fundador/CFO.
 - [ ] Conta de desenvolvedor da Chrome Web Store criada, taxa paga e ficha revisada contra `docs/CHROME-WEB-STORE-PUBLICACAO.md`.
 - [ ] Nenhum dado real de cliente em demo, prints ou política.

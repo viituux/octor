@@ -200,7 +200,27 @@ EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "").lower() in ("true", "1")
 EMAIL_USE_TLS = not EMAIL_USE_SSL and os.getenv("EMAIL_USE_TLS", "true").lower() in ("true", "1")
 EMAIL_TIMEOUT = 5
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER).strip()
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"auth": "30/min"}
+# E-mail transacional via Resend (HTTP API). Sem RESEND_API_KEY, usa o backend SMTP/console do Django.
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+RESEND_API_URL = os.getenv("RESEND_API_URL", "https://api.resend.com/emails").strip()
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", DEFAULT_FROM_EMAIL or "OCTOR <nao-responda@octor.app.br>").strip()
+RESEND_REPLY_TO = os.getenv("RESEND_REPLY_TO", SUPPORT_EMAIL).strip()
+if not os.getenv("EMAIL_BACKEND", "").strip():
+    # Sem SMTP e sem Resend, descarta o envio em vez de imprimir o link (com token) em log local.
+    EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
+                     else "django.core.mail.backends.dummy.EmailBackend")
+else:
+    EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "").strip()
+# URL pública canônica do site; usada para montar links de e-mail (nunca pelo cabeçalho Host da requisição).
+PUBLIC_APP_URL = os.getenv("PUBLIC_APP_URL", "https://octor.app.br").strip().rstrip("/")
+PASSWORD_RESET_TTL_MINUTES = int(os.getenv("PASSWORD_RESET_TTL_MINUTES", "30"))
+PASSWORD_RESET_EMAIL_THROTTLE = os.getenv("PASSWORD_RESET_EMAIL_THROTTLE", "3/15m").strip()
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    "auth": "30/min",
+    "password_reset": os.getenv("PASSWORD_RESET_IP_THROTTLE", "10/min").strip(),
+    "password_reset_confirm": os.getenv("PASSWORD_RESET_CONFIRM_THROTTLE", "20/min").strip(),
+    "public_demo": os.getenv("PUBLIC_DEMO_THROTTLE", "60/min").strip(),
+}
 
 # Credenciais de IA pertencem ao ambiente do servidor; as APIs da conta não as devolvem.
 LLM_PROVIDER = os.getenv('LLM_PROVIDER', 'gemini').strip()
@@ -230,6 +250,25 @@ AI_CIRCUIT_FAILURES = int(os.getenv('AI_CIRCUIT_FAILURES', '3'))
 AI_CIRCUIT_SECONDS = int(os.getenv('AI_CIRCUIT_SECONDS', '60'))
 AI_CONNECT_RETRY_SECONDS = float(os.getenv('AI_CONNECT_RETRY_SECONDS', '0.5'))
 AI_SPEECH_MAX_OUTPUT_TOKENS = int(os.getenv('AI_SPEECH_MAX_OUTPUT_TOKENS', '8192'))
+
+# Valores iniciais do seed `manage.py seed_ai_defaults`, todos configuráveis por ambiente.
+# O teto mensal e os preços abaixo são padrões de desenvolvimento/homologação: o valor oficial
+# do plano e o preço por modelo precisam ser confirmados pelo Fundador/CFO antes da produção.
+AI_SYSTEM_DAILY_TOKENS = int(os.getenv('AI_SYSTEM_DAILY_TOKENS', '200000'))
+AI_SYSTEM_MONTHLY_TOKENS = int(os.getenv('AI_SYSTEM_MONTHLY_TOKENS', '3000000'))
+AI_SYSTEM_MONTHLY_BUDGET_BRL = os.getenv('AI_SYSTEM_MONTHLY_BUDGET_BRL', '100.00').strip()
+AI_SYSTEM_ALERT_PERCENT = int(os.getenv('AI_SYSTEM_ALERT_PERCENT', '80'))
+AI_PRICE_GEMINI_INPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_GEMINI_INPUT_BRL_PER_MILLION', '0.50').strip()
+AI_PRICE_GEMINI_OUTPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_GEMINI_OUTPUT_BRL_PER_MILLION', '4.00').strip()
+AI_PRICE_OPENAI_INPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_OPENAI_INPUT_BRL_PER_MILLION', '1.00').strip()
+AI_PRICE_OPENAI_OUTPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_OPENAI_OUTPUT_BRL_PER_MILLION', '6.00').strip()
+AI_PRICE_GEMINI_SPEECH_INPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_GEMINI_SPEECH_INPUT_BRL_PER_MILLION', '0.50').strip()
+AI_PRICE_GEMINI_SPEECH_OUTPUT_BRL_PER_MILLION = os.getenv('AI_PRICE_GEMINI_SPEECH_OUTPUT_BRL_PER_MILLION', '8.00').strip()
+
+# Rótulos públicos de plano usados na landing e nas telas de conta (limites reais entram em vigor por ambiente).
+FREE_PLAN_MAX_GUIDES = int(os.getenv('FREE_PLAN_MAX_GUIDES', '3'))
+FREE_PLAN_DAILY_AI_TOKENS = int(os.getenv('FREE_PLAN_DAILY_AI_TOKENS', str(AI_SYSTEM_DAILY_TOKENS)))
+PUBLIC_DEMO_GUIDE_SLUG = os.getenv('PUBLIC_DEMO_GUIDE_SLUG', 'como-cadastrar-um-produto').strip()
 
 # Recursos ocultos na v1 pública. O Manual por URL só é liberado depois que o PR #1 for aprovado e homologado.
 MANUAL_BY_URL_ENABLED = os.getenv('MANUAL_BY_URL_ENABLED', 'false').lower() in ('true', '1')

@@ -75,9 +75,12 @@ Se ainda não existir, copie `back/.env.example` para `back/.env`. Crie o banco 
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py migrate
+back/venv/Scripts/python.exe back/manage.py seed_ai_defaults
 back/venv/Scripts/python.exe back/manage.py createsuperuser
 back/venv/Scripts/python.exe back/manage.py runserver 8000
 ```
+
+`seed_ai_defaults` cria (ou atualiza) a política de sistema `AIPolicy(scope='system')` e os preços `AIPrice` de texto e narração a partir das variáveis `AI_*` de `back/.env`; pode ser repetido sem duplicar linhas. Os valores padrão são de homologação e o teto oficial do plano Free/Pro ainda depende de aprovação. Para redefinição de senha, configure `PUBLIC_APP_URL` e, quando houver domínio verificado, `RESEND_API_KEY`/`RESEND_FROM_EMAIL`; sem chave, o envio usa `EMAIL_HOST` ou `EMAIL_BACKEND` (para ver o e-mail no terminal local, use `django.core.mail.backends.console.EmailBackend`).
 
 Em outro terminal, entre em `front/` e execute `npm ci` e `npm start`. Abra `http://localhost:4200`.
 
@@ -94,7 +97,8 @@ O Compose mantém nomes legados de PostgreSQL e pode conflitar com o banco local
 - Treinamentos com cinco perguntas obrigatórias nas novas versões, ranking por acertos/tempo, estrelas e comentários.
 - Notificações internas com controle de leitura.
 - **Me guie:** abre o sistema e destaca elementos; o usuário realiza as ações.
-- **Manual por URL:** coleta até seis regiões de uma página e gera um rascunho para revisão com Gemini no backend.
+- **Manual por URL:** coleta até seis regiões de uma página e gera um rascunho para revisão com Gemini no backend (oculto na v1 pública).
+- **Landing pública e guia demo:** `/` apresenta o produto e o guia "Como cadastrar um produto" (Loja Exemplo) aberto em `/demo`, sem login; recuperação de senha em `/esqueci-senha` e `/redefinir-senha`.
 
 As demais funções de IA mantêm a configuração Gemini. Chaves pertencem somente ao backend. O Manual por URL não navega autonomamente entre páginas e seus passos de referência não habilitam Me guie. O pipeline de vídeo é simulado e não produz arquivo final real. Não há captura desktop ou mascote. Treinamentos antigos preservam seu fluxo original.
 
@@ -106,7 +110,7 @@ Na raiz:
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py check
-back/venv/Scripts/python.exe back/manage.py test manuals.tests videos.tests --settings=config.test_settings --noinput
+back/venv/Scripts/python.exe back/manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
 node --test front/tests/*.test.cjs
 node --test extensao/tests/*.test.cjs
 ```

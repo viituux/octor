@@ -20,7 +20,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  if (/^auth\/(login|register|refresh|logout|google\/(config|challenge|login))\/$/.test(destination.pathname.slice(api.pathname.length))) return next(req);
+  const path = destination.pathname.slice(api.pathname.length);
+  // Endpoints públicos (landing/demo) e recuperação de senha nunca recebem sessão nem disparam refresh.
+  if (path.startsWith('public/') || path.startsWith('auth/password/reset')) return next(req);
+  if (/^auth\/(login|register|refresh|logout|google\/(config|challenge|login))\/$/.test(path)) return next(req);
   const authorized = (access: string) => next(req.clone({setHeaders: {Authorization: `Bearer ${access}`}}));
   if (token && auth.isAuthenticated()) return authorized(token);
   if (!token) return next(req);

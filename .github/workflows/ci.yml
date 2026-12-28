@@ -32,10 +32,9 @@ jobs:
         run: python manage.py check --settings=config.test_settings
       - name: Conferir migrações pendentes
         run: python manage.py makemigrations --check --dry-run --settings=config.test_settings
-      # ai.tests tem 7 falhas conhecidas no master (ver docs/P0-EXECUCAO-V1.md, item 4).
-      # Quando o lote resiliente de IA for corrigido, acrescente "ai.tests" a esta lista.
+      # ai.tests cobre o lote resiliente (P0-d); accounts.tests cobre a redefinição de senha (P0-c).
       - name: Testes versionados
-        run: python manage.py test manuals.tests videos.tests guides.tests_test_authorization --settings=config.test_settings --noinput
+        run: python manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
 
   frontend:
     name: Frontend (Angular)

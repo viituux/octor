@@ -52,6 +52,10 @@ import { GuideListComponent } from './components/guide-list/guide-list.component
 import { GuideEditorComponent } from './components/guide-editor/guide-editor.component';
 
 export const routes: Routes = [
+  {path:'', loadComponent: () => import('./components/landing/landing.component').then(m => m.LandingComponent)},
+  {path:'demo', loadComponent: () => import('./components/landing/demo-page.component').then(m => m.DemoPageComponent)},
+  {path:'esqueci-senha', loadComponent: () => import('./components/account-recovery/forgot-password.component').then(m => m.ForgotPasswordComponent)},
+  {path:'redefinir-senha', loadComponent: () => import('./components/account-recovery/reset-password.component').then(m => m.ResetPasswordComponent)},
   {path:'privacidade', loadComponent: () => import('./components/privacy/privacy.component').then(m => m.PrivacyComponent)},
   {path:'help', loadComponent: () => import('./components/help/help.component').then(m => m.HelpComponent), canActivate:[authGuard]},
   {path:'manuals',component:ManualsComponent,canActivate:[authGuard,manualByUrlGuard]},
@@ -71,6 +75,5 @@ export const routes: Routes = [
   { path: 'join/:token', component: WorkspaceInviteComponent, canActivate:[authGuard] },
   { path: 'guides', component: GuideListComponent, canActivate:[authGuard] },
   { path: 'guides/:id', component: GuideEditorComponent, canActivate:[authGuard] },
-  { path: '', redirectTo: '/guides', pathMatch: 'full' },
   { path: '**', redirectTo: '/guides' },
 ];

@@ -13,7 +13,15 @@ from guides.models import Guide
 # Dependência: contratos e funções do módulo guides.serializers reutilizados neste fluxo.
 from guides.serializers import GuideDetailSerializer, StepSerializer
 # Dependência: contratos e funções do módulo .tasks reutilizados neste fluxo.
-from .tasks import generate_steps, GenerationConflict, GenerationError
+from .tasks import generate_steps, GenerationConflict, GenerationError, GenerationLimit
+
+
+def _batch_error_payload(error):
+    """Mensagem neutra + contagem de passos para o cliente informar o que foi preservado."""
+    payload = {'detail': str(error)}
+    if hasattr(error, 'total'):
+        payload.update(updated_steps=error.updated, preserved_steps=error.preserved, total_steps=error.total)
+    return payload
 
 
 class GenerationRequestSerializer(serializers.Serializer):
@@ -51,9 +59,11 @@ class GenerateGuideTextView(APIView):
         try:
             generate_steps(guide, payload.validated_data['prompt'], step=step, force_automatic_prompt=payload.validated_data.get('prompt_mode') == 'automatic')
         except GenerationConflict as error:
-            return Response({'detail': str(error)}, status=409)
+            return Response(_batch_error_payload(error), status=409)
+        except GenerationLimit as error:
+            return Response(_batch_error_payload(error), status=429)
         except GenerationError as error:
-            return Response({'detail': str(error)}, status=503)
+            return Response(_batch_error_payload(error), status=503)
         serializer = StepSerializer(step, context={'request': request}) if step is not None else GuideDetailSerializer(guide, context={'request': request})
         return Response(serializer.data)
 

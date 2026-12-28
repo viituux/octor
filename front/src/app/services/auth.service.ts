@@ -148,6 +148,16 @@ export class AuthService {
    * Falhas HTTP seguem pelo canal de erro do Observable; este método não confirma sucesso antes da resposta.
    */
   revokeOtherSessions(data:Record<string,unknown>):Observable<AuthResponse>{return this.http.post<AuthResponse>(this.apiUrl+'/sessions/revoke/',data).pipe(tap(res=>this.acceptSession(res)));}
+  /** Pede o link de redefinição de senha; a resposta é sempre a mesma mensagem genérica. */
+  requestPasswordReset(email: string): Observable<{detail: string}> {
+    return this.http.post<{detail: string}>(this.apiUrl + '/password/reset/', {email});
+  }
+
+  /** Conclui a redefinição com o token do e-mail; não cria sessão, apenas confirma a nova senha. */
+  confirmPasswordReset(payload: {token: string; new_password: string; confirmation: string}): Observable<{detail: string; email?: string}> {
+    return this.http.post<{detail: string; email?: string}>(this.apiUrl + '/password/reset/confirm/', payload);
+  }
+
   /**
    * Consulta se o login Google está configurado e o identificador público do cliente.
    * @returns Observable<{enabled:boolean;client_id:string}>.
@@ -252,6 +262,12 @@ export class AuthService {
 
   logout(): void {
     const refresh = localStorage.getItem('refresh_token');
+    this.clearSession();
+    if (refresh) this.revoke(refresh);
+  }
+
+  /** Descarta apenas a sessão local; o servidor já a revogou (ex.: após redefinir a senha). */
+  clearSession(): void {
     this.sessionEpoch++;
     this.refreshing = undefined;
     localStorage.removeItem('access_token');
@@ -259,7 +275,6 @@ export class AuthService {
     localStorage.removeItem('current_user');
     this.token.set(null);
     this.currentUser.set(null);
-    if (refresh) this.revoke(refresh);
   }
 
   /**

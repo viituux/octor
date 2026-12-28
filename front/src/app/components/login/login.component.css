@@ -203,6 +203,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .form-card :is(.field small,.registration-hint) { color:var(--text-muted); font-size:13px; }
 .registration-hint { margin:8px 0 0; }
 .forgot-password { display:block; text-align:right; margin:0 0 16px; color:var(--accent); font-size:14px; }
+.info { margin:0 0 14px; padding:12px 14px; border:1px solid #b9d7f3; border-radius:10px; background:#eef6ff; color:#0b3d6e; line-height:1.5; }
 
 .auth-shell .form-area { background:#f8fafc; }
 .form-card app-training-consent { color:var(--text-main); --training-term-bg:#f8fafc; }

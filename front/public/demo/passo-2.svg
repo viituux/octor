@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img">
+<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity=".12"/></filter></defs>
+<rect width="1280" height="720" fill="#eef4fa"/>
+<rect x="40" y="32" width="1200" height="656" rx="18" fill="#ffffff" stroke="#d7e0ea" filter="url(#sh)"/>
+<rect x="40" y="32" width="1200" height="54" rx="18" fill="#f8fafc"/>
+<rect x="40" y="68" width="1200" height="18" fill="#f8fafc"/>
+<circle cx="70" cy="59" r="6" fill="#cbd5e1"/><circle cx="90" cy="59" r="6" fill="#cbd5e1"/><circle cx="110" cy="59" r="6" fill="#cbd5e1"/>
+<rect x="140" y="46" width="360" height="26" rx="13" fill="#e8eef5"/>
+<text x="158" y="64" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" fill="#64748b">lojaexemplo.com.br</text>
+<rect x="70" y="104" width="1140" height="52" rx="10" fill="#0f2a47"/>
+<text x="94" y="137" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">Loja Exemplo</text>
+<text x="340" y="137" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#ffffff">Produtos</text>
+<text x="450" y="137" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" fill="#cbd5e1">Clientes</text>
+<text x="560" y="137" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" fill="#cbd5e1">Relatórios</text>
+<circle cx="1166" cy="130" r="16" fill="#2c4a6b"/><text x="1166" y="135" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">LE</text>
+<text x="90" y="210" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a">Produtos</text>
+   <text x="90" y="240" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" fill="#64748b">128 itens cadastrados</text>
+   <rect x="1010" y="188" width="180" height="48" rx="10" fill="#0b5cab"/><text x="1100" y="219" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">+ Novo produto</text>
+   <rect x="90" y="330" width="1100" height="330" rx="12" fill="#ffffff" stroke="#d7e0ea"/>
+<rect x="90" y="330" width="1100" height="44" rx="12" fill="#f1f5f9"/><rect x="90" y="362" width="1100" height="12" fill="#f1f5f9"/>
+<text x="116" y="358" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">PRODUTO</text><text x="520" y="358" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">CATEGORIA</text><text x="760" y="358" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">PREÇO</text><text x="930" y="358" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#475569">ESTOQUE</text>
+<line x1="90" y1="374" x2="1190" y2="374" stroke="#e2e8f0"/>
+<text x="116" y="404" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="400">Caneca cerâmica</text><text x="520" y="404" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">Casa</text><text x="760" y="404" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">R$ 29,90</text><text x="930" y="404" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">40</text><line x1="90" y1="422" x2="1190" y2="422" stroke="#e2e8f0"/>
+<text x="116" y="452" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="400">Caderno A5</text><text x="520" y="452" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">Papelaria</text><text x="760" y="452" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">R$ 24,50</text><text x="930" y="452" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">85</text><line x1="90" y1="470" x2="1190" y2="470" stroke="#e2e8f0"/>
+<text x="116" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="400">Garrafa térmica</text><text x="520" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">Casa</text><text x="760" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">R$ 79,00</text><text x="930" y="500" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">18</text><line x1="90" y1="518" x2="1190" y2="518" stroke="#e2e8f0"/>
+<text x="116" y="548" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="400">Luminária de mesa</text><text x="520" y="548" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">Escritório</text><text x="760" y="548" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">R$ 120,00</text><text x="930" y="548" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" fill="#475569" font-weight="400">12</text>
+<rect x="998" y="176" width="204" height="72" rx="12" fill="none" stroke="#e11d48" stroke-width="4" stroke-dasharray="12 7"/>
+<rect x="900" y="272" width="151" height="30" rx="15" fill="#e11d48"/>
+<text x="914" y="292" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">2. Novo produto</text>
+<rect x="0" y="688" width="1280" height="32" fill="#0b5cab"/><text x="640" y="709" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#ffffff">Passo 2: clique em Novo produto</text>
+</svg>

@@ -7,7 +7,7 @@ Documento de preparação, não comprovação de aprovação. Revisar as declara
 - Idioma: Português (Brasil)
 - Categoria sugerida: Produtividade
 - Site: https://octor.app.br
-- Versão observada no manifesto: 1.2.5
+- Versão observada no manifesto: 1.2.6
 
 ## Descrição detalhada sugerida
 O OCTOR ajuda a transformar procedimentos realizados no navegador em guias visuais e treinamentos. Ao iniciar uma gravação, a extensão registra interações e contexto das etapas, permite capturas de tela e, quando habilitado pelo usuário, narração por microfone. Os procedimentos são enviados à plataforma OCTOR para revisão e organização. O recurso Me guie apresenta instruções e destaca elementos nas páginas compatíveis, enquanto o próprio usuário executa as ações. É necessária uma conta OCTOR para utilizar recursos conectados.

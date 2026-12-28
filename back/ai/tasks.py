@@ -223,6 +223,51 @@ class GenerationError(Exception):
 class GenerationConflict(GenerationError):
     """A origem de um passo mudou enquanto o provedor gerava a instrução."""
 
+    def __init__(self, message, *, updated=0, preserved=0, total=0):
+        super().__init__(message)
+        self.updated = updated
+        self.preserved = preserved
+        self.total = total
+
+
+class GenerationIncomplete(GenerationError):
+    """O lote parou no primeiro erro; os passos já concluídos ficam gravados."""
+
+    def __init__(self, message, *, updated=0, preserved=0, total=0, reason='provider_error'):
+        super().__init__(message)
+        self.updated = updated
+        self.preserved = preserved
+        self.total = total
+        self.reason = reason
+
+
+class GenerationLimit(GenerationIncomplete):
+    """Limite de consumo, orçamento ou circuito aberto interrompeu o lote."""
+
+
+def _batch_message(updated, total, single):
+    if single:
+        return PUBLIC_STEP_FAILURE
+    if updated:
+        return f'{updated} de {total} passos foram atualizados antes da interrupção. Os demais textos foram preservados.'
+    return f'Nenhum dos {total} passos foi atualizado. Os textos anteriores foram preservados.'
+
+
+def _persist_step(guide, current, text, prompt, automatic_prompt):
+    """Grava um único passo em transação curta; nunca mantém transação aberta durante a chamada de rede."""
+    with transaction.atomic():
+        latest = Step.objects.select_for_update().filter(pk=current.pk, guide=guide).first()
+        fields = ('text', 'generation_prompt', 'screenshot', 'narration')
+        if latest is None or any(getattr(current, field) != getattr(latest, field) for field in fields):
+            return False
+        current.text = text
+        current.generation_prompt = prompt
+        current.annotations = [a for a in latest.annotations if a.get('type') != 'generation_prompt_origin']
+        if automatic_prompt:
+            current.annotations.append({'type': 'generation_prompt_origin', 'digest': prompt_digest(prompt)})
+        current.save(update_fields=['text', 'generation_prompt', 'annotations'])
+        return True
+
 
 def configured_provider(guide=None, actor=None):
     """Retorna a chave do servidor e o adaptador configurado para geração de texto."""
@@ -243,7 +288,12 @@ def configured_providers(guide=None, actor=None):
         try:return [(reveal(connection.gemini_secret),call_gemini_vision,settings.GEMINI_MODEL)]
         except CredentialError as exc:raise GenerationError(str(exc)) from None
     adapters={'gemini':call_gemini_vision,'openai':call_openai_vision}
-    return [(key,adapters[provider],model) for provider,key,model,_item in provider_options('text')]
+    options=provider_options('text')
+    if not options and settings.LLM_API_KEY and settings.LLM_PROVIDER in adapters:
+        # Compatibilidade com a configuração legada LLM_PROVIDER/LLM_API_KEY/LLM_MODEL.
+        default_model=settings.GEMINI_MODEL if settings.LLM_PROVIDER=='gemini' else settings.OPENAI_MODEL
+        return [(settings.LLM_API_KEY,adapters[settings.LLM_PROVIDER],settings.LLM_MODEL or default_model)]
+    return [(key,adapters[provider],model) for provider,key,model,_item in options]
 
 
 # Prepara e valida a geração antes de substituir instruções; falhas preservam os textos já existentes.
@@ -255,14 +305,23 @@ def configured_providers(guide=None, actor=None):
 # Falhas explícitas no fluxo: GenerationError. Consulte os blocos try/except para as conversões locais.
 @scoped('instructions', connection=True)
 def generate_steps(guide, custom_prompt="", step=None, force_automatic_prompt=False):
+    """Gera os textos um passo por vez e persiste cada sucesso antes de chamar o próximo.
+
+    Para no primeiro 429/503/401/402/403, erro de limite/orçamento/circuito ou falha
+    inesperada. Não repete a chamada nesses casos e não troca de provedor no lote.
+    """
     providers = configured_providers(guide)
     if not providers:
         raise GenerationError(PUBLIC_STEP_FAILURE)
     steps = [step] if step is not None else list(guide.steps.all())
     if not steps:
         raise GenerationError('Este guia ainda não possui capturas para gerar instruções.')
-    results = []
+    single = step is not None
+    total = len(steps)
+    key, provider, model = providers[0]
+    updated = 0
     for current in steps:
+        preserved = total - updated
         image_bytes = None
         mime_type = 'image/png'
         if current.screenshot:
@@ -272,40 +331,34 @@ def generate_steps(guide, custom_prompt="", step=None, force_automatic_prompt=Fa
                 if current.screenshot.name.lower().endswith(('.jpg', '.jpeg')):
                     mime_type = 'image/jpeg'
             except Exception:
-                raise GenerationError('Não foi possível ler a captura deste passo. O texto atual foi preservado.') from None
+                message = 'Não foi possível ler a captura deste passo. O texto atual foi preservado.'
+                if single:
+                    raise GenerationError(message) from None
+                raise GenerationIncomplete(message, updated=updated, preserved=preserved, total=total, reason='screenshot_unreadable') from None
         prompt, automatic_prompt = (build_generation_brief(current), True) if force_automatic_prompt else resolve_generation_brief(current, custom_prompt)
         try:
-            text=error=None
-            for position,(key,provider,model) in enumerate(providers):
-                text,error=provider(key,get_step_prompt(current,prompt),image_bytes,mime_type,model=model)
-                if not error or getattr(error,'status_code',None)!=401 or position==len(providers)-1:
-                    break
-        except requests.exceptions.Timeout:
-            raise GenerationError(PUBLIC_STEP_FAILURE) from None
-        except requests.exceptions.ConnectionError:
-            raise GenerationError(PUBLIC_STEP_FAILURE) from None
-        except AIControlError:
+            text, error = provider(key, get_step_prompt(current, prompt), image_bytes, mime_type, model=model)
+        except AIControlError as exc:
+            if single:
+                raise
+            detail = getattr(exc, 'detail', None) or str(exc)
+            raise GenerationLimit(str(detail), updated=updated, preserved=preserved, total=total, reason='ai_limit') from None
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            raise GenerationIncomplete(_batch_message(updated, total, single), updated=updated, preserved=preserved, total=total, reason='provider_unreachable') from None
+        except GenerationError:
             raise
         except Exception:
-            raise GenerationError(PUBLIC_STEP_FAILURE) from None
+            raise GenerationIncomplete(_batch_message(updated, total, single), updated=updated, preserved=preserved, total=total, reason='provider_error') from None
         if error:
-            raise GenerationError(error + ' O texto atual foi preservado.')
+            raise GenerationIncomplete(_batch_message(updated, total, single), updated=updated, preserved=preserved, total=total, reason='provider_error')
         if not isinstance(text, str) or not text.strip():
-            raise GenerationError(PUBLIC_STEP_FAILURE)
-        results.append((current, text.strip(), prompt, automatic_prompt))
-    # Só persiste o conjunto validado: uma geração parcial com falha não deve substituir instruções existentes.
-    with transaction.atomic():
-        for current, text, prompt, automatic_prompt in results:
-            latest = Step.objects.select_for_update().filter(pk=current.pk, guide=guide).first()
-            fields = ('text', 'generation_prompt', 'screenshot', 'narration')
-            if latest is None or any(getattr(current, field) != getattr(latest, field) for field in fields):
-                raise GenerationConflict('Um passo mudou durante a geração. As instruções atuais foram preservadas.')
-            current.text = text
-            current.generation_prompt = prompt
-            current.annotations = [a for a in latest.annotations if a.get('type') != 'generation_prompt_origin']
-            if automatic_prompt:
-                current.annotations.append({'type':'generation_prompt_origin', 'digest':prompt_digest(prompt)})
-            current.save(update_fields=['text', 'generation_prompt', 'annotations'])
+            raise GenerationIncomplete(_batch_message(updated, total, single), updated=updated, preserved=preserved, total=total, reason='empty_response')
+        if not _persist_step(guide, current, text.strip(), prompt, automatic_prompt):
+            message = 'Um passo mudou durante a geração. As instruções atuais foram preservadas.'
+            if single:
+                raise GenerationConflict(message)
+            raise GenerationConflict(message, updated=updated, preserved=preserved, total=total)
+        updated += 1
     return steps
 
 

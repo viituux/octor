@@ -9,10 +9,13 @@ from django.conf import settings
 # Dependência: acesso às configurações carregadas no servidor.
 from django.conf.urls.static import static
 from .release import ReleaseInfoView
+from guides.public_demo import PublicDemoView, PublicPlanView
 
 # list: contratos de caminhos HTTP; mudar sua ordem pode alterar a resolução de rotas.
 urlpatterns = [
     path('api/system/version/',ReleaseInfoView.as_view()),
+    path('api/public/demo/', PublicDemoView.as_view(), name='public_demo'),
+    path('api/public/plan/', PublicPlanView.as_view(), name='public_plan'),
     path("admin/", admin.site.urls),
     path("api/manuals/", include("manuals.urls")),
     path("api/auth/", include("accounts.urls")),
