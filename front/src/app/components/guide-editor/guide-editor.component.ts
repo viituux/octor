@@ -1,6 +1,7 @@
 import { OctorLoadingComponent } from '../shared/octor-loading.component';
 import {OctorLogoComponent} from '../shared/octor-logo.component';
 import {DialogService} from '../../services/dialog.service';
+import {buildPlaybackConsent} from '../../services/playback-consent';
 /** Editor de procedimentos: carrega guia, mantém rascunhos, persiste alterações e oferece geração, exportação e Me guie; permissões vêm do contrato da API. */
 /**
  * Dependência ({ firstValueFrom }): composição dos fluxos assíncronos e conversão/observação das respostas HTTP.
@@ -33,7 +34,7 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 /**
  * Dependência ({ GuideService, Guide, Step, VideoJob }): contratos e comportamento compartilhados de ../../services/guide.service.
  */
-import { GuideService, Guide, Step, VideoJob } from '../../services/guide.service';
+import { GuideService, Guide, Step } from '../../services/guide.service';
 /**
  * Dependência ({ AuthService }): contratos e comportamento compartilhados de ../../services/auth.service.
  */
@@ -168,18 +169,17 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const firstUrl = this.guide.steps[0].url;
-    let origin: string;
+    let consent;
     try {
-      origin = new URL(firstUrl).origin;
-    } catch {
+      consent = buildPlaybackConsent(this.guide.steps);
+    } catch (err:any) {
       this.playbackStarting = false;
-      this.playbackMessage = 'O primeiro passo está sem um endereço válido. Revise a captura.';
+      this.playbackMessage = err.message || 'Revise os endereços dos passos antes de iniciar o Me guie.';
       return;
     }
     const confirmed = await this.dialogs.confirm(
-      `O roteiro começa em ${origin}. Se os endereços estiverem autorizados para testes, o Me guie abrirá outra aba e mostrará as instruções nela.`,
-      {title: 'Testar meu guia', confirmText: 'Iniciar teste'},
+      `O Me guie abrirá outra aba e poderá navegar por: ${consent.origins.join(', ')}. Ao continuar, você autoriza o OCTOR a orientar seus passos somente nesses domínios.`,
+      {title: 'Autorizar domínios do Me guie', confirmText: 'Autorizar e iniciar'},
     );
     if (!confirmed || this.destroyed) {
       this.playbackStarting = false;
@@ -199,7 +199,7 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
       this.clearPlaybackRequest();
       this.playbackMessage = 'A extensão não respondeu. Recarregue o OCTOR em chrome://extensions e esta página. Se necessário, use Entrar pelo navegador na barra lateral para reconectar.';
     }, 10000);
-    const payload = { type: 'AUTOGUIDE_START', requestId, title: this.guideTitle,
+    const payload = { type: 'AUTOGUIDE_START', requestId, title: this.guideTitle, consent,
       steps: this.guide.steps.map(step => ({ url: step.url, selector: step.selector, text: step.text, element_text: step.element_text,
         narration: {
           path: this.guideNarrationPath(step.narration_url || step.live_narration_url),
@@ -273,10 +273,6 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
   generationMessage = '';
   private destroyed = false;
   aiMessages: Record<number, string> = {};
-  isVideoRendering = false;
-  videoJobProgress = 0;
-  activeVideoJob: VideoJob | null = null;
-  private pollInterval: any;
   private saveTimeout: any;
 
   /**
@@ -362,7 +358,6 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
     this.cancelNarrationWait?.();
     this.clearPlaybackRequest();
     this.textTimers.forEach(timer=>clearTimeout(timer));
-    if (this.pollInterval) clearInterval(this.pollInterval);
     if (this.saveTimeout) clearTimeout(this.saveTimeout);
   }
 
@@ -688,45 +683,6 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
       const timer = setTimeout(finish, seconds * 1000);
       this.cancelNarrationWait = finish;
     });
-  }
-
-  /**
-   * Solicita a tarefa de vídeo e inicia o acompanhamento de progresso retornado pela API.
-   * @returns void.
-   */
-  triggerVideoJob(): void {
-    this.isVideoRendering = true;
-    this.guideService.createVideoJob(this.guideId, { voice: 'default' }).subscribe({
-      next: /* Aplica a resposta assíncrona ao estado desta operação no contexto do componente. | @param job — valor recebido do contexto chamador. | @returns void/undefined; efeitos nas operações do corpo. */ (job) => {
-        this.activeVideoJob = job;
-        this.pollVideoJob(job.id);
-      },
-      error: /* Trata a falha assíncrona e mantém a mensagem/estado funcional desta operação. | @returns void/undefined; efeitos nas operações do corpo. */ () => {
-        this.isVideoRendering = false;
-      }
-    });
-  }
-
-  /**
-   * Consulta periodicamente o estado da tarefa de vídeo até a condição de encerramento definida no corpo.
-   * @param jobId — number; contrato tipado na assinatura.
-   * @returns void.
-   */
-  pollVideoJob(jobId: number): void {
-    if (this.pollInterval) clearInterval(this.pollInterval);
-    this.pollInterval = setInterval(() => {
-      this.guideService.getVideoJob(jobId).subscribe((job) => {
-        this.activeVideoJob = job;
-        this.videoJobProgress = job.progress;
-        if (job.status === 'completed' || job.status === 'failed') {
-          clearInterval(this.pollInterval);
-          this.isVideoRendering = false;
-          if (job.status === 'completed') {
-            void this.dialogs.alert('O processamento do vídeo foi concluído.','Processamento concluído');
-          }
-        }
-      });
-    }, 2000);
   }
 
   /**

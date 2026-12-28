@@ -106,12 +106,12 @@ Na raiz:
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py check
-back/venv/Scripts/python.exe back/manage.py test manuals --noinput
+back/venv/Scripts/python.exe back/manage.py test manuals.tests videos.tests --settings=config.test_settings --noinput
 node --test front/tests/*.test.cjs
 node --test extensao/tests/*.test.cjs
 ```
 
-Em `front/`, execute `npm run build`. O guia técnico inclui os demais testes, dados de demonstração e roteiro de aceitação.
+Em `front/`, execute `npm run build`. O CI equivalente está em `.github/workflows/ci.yml`. Na v1 pública, `MANUAL_BY_URL_ENABLED` e `VIDEO_GENERATION_ENABLED` ficam `false` por padrão; o Me guie aceita domínios de clientes somente com consentimento explícito no roteiro. Detalhes em `docs/P0-EXECUCAO-V1.md`. O guia técnico inclui os demais testes, dados de demonstração e roteiro de aceitação.
 
 Repositório: [viituux/octor](https://github.com/viituux/octor).
 

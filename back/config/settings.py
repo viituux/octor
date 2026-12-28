@@ -230,3 +230,8 @@ AI_CIRCUIT_FAILURES = int(os.getenv('AI_CIRCUIT_FAILURES', '3'))
 AI_CIRCUIT_SECONDS = int(os.getenv('AI_CIRCUIT_SECONDS', '60'))
 AI_CONNECT_RETRY_SECONDS = float(os.getenv('AI_CONNECT_RETRY_SECONDS', '0.5'))
 AI_SPEECH_MAX_OUTPUT_TOKENS = int(os.getenv('AI_SPEECH_MAX_OUTPUT_TOKENS', '8192'))
+
+# Recursos ocultos na v1 pública. O Manual por URL só é liberado depois que o PR #1 for aprovado e homologado.
+MANUAL_BY_URL_ENABLED = os.getenv('MANUAL_BY_URL_ENABLED', 'false').lower() in ('true', '1')
+# O pipeline de vídeo é simulado (não gera arquivo real) e fica desligado por padrão.
+VIDEO_GENERATION_ENABLED = os.getenv('VIDEO_GENERATION_ENABLED', 'false').lower() in ('true', '1')

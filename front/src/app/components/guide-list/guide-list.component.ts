@@ -7,6 +7,7 @@ import {NotificationBellComponent} from '../notifications/notification-bell.comp
 import { OctorMediaDirective } from '../shared/octor-media.directive';
 import {ThemeToggleComponent} from '../shared/theme-toggle.component';
 import {OnboardingTourComponent} from '../shared/onboarding-tour.component';
+import {FEATURES} from '../../features';
 /** Biblioteca: organiza procedimentos por contexto, seção e equipe; alterações de acesso e exclusão são confirmadas pela API. */
 /**
  * Dependência ({ OctorIconComponent }): contratos e comportamento compartilhados de ../shared/octor-icon.component.
@@ -44,6 +45,7 @@ import { AuthService } from '../../services/auth.service';
 type Section = 'drafts'|'published'|'shared'|'starred'|'team'|'trash'|'settings'|'updates'|'search';
 @Component({selector:'app-guide-list',standalone:true,imports:[ProfileAvatarComponent,OctorMediaDirective,OctorLoadingComponent,AISettingsComponent,OctorLogoComponent,OnboardingTourComponent,ThemeToggleComponent,NotificationBellComponent,OctorIconComponent,CommonModule,FormsModule,RouterModule],templateUrl:'./guide-list.component.html',styleUrls:['./guide-list.component.css']})
 export class GuideListComponent implements OnInit, OnDestroy {
+  readonly manualByUrlEnabled = FEATURES.manualByUrl;
   memberQuery='';memberResults:UserSearchResult[]=[];memberSearchLoading=false;memberSearchDone=false;memberSearchError='';memberSearchVersion=0;
   guides:Guide[]=[];workspaces:Workspace[]=[];members:TeamMember[]=[];invitations:TeamInvite[]=[];
   /**

@@ -32,9 +32,5 @@ back/private_trainings/
 /tmp/
 /docs/entregas/
 /back/staticfiles/
-/front/tests/
-/extensao/tests/
-/back/**/test_*.py
-/back/**/tests.py
-!/back/ai/tests.py
+# Testes versionados: front/tests, extensao/tests e back/**/tests*.py fazem parte da entrega.
 !/back/config/test_settings.py

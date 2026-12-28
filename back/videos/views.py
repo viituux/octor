@@ -1,6 +1,8 @@
 # Criação e consulta autenticadas de tarefas de vídeo vinculadas aos guias do usuário.
 # Dependência: serialização, respostas, permissões e contratos HTTP da API REST.
+from django.conf import settings
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import NotFound
 # Dependência: serialização, respostas, permissões e contratos HTTP da API REST.
 from rest_framework.response import Response
 # Dependência: serialização, respostas, permissões e contratos HTTP da API REST.
@@ -15,7 +17,15 @@ from .models import VideoJob
 from .serializers import VideoJobSerializer
 
 
-class CreateVideoJobView(APIView):
+class VideoFeatureMixin:
+    # O pipeline simulado fica desligado na v1; sem a flag, as rotas respondem 404.
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if not getattr(settings, "VIDEO_GENERATION_ENABLED", False):
+            raise NotFound("A geração de vídeo não está disponível nesta versão.")
+
+
+class CreateVideoJobView(VideoFeatureMixin, APIView):
     # list: permissões verificadas antes da execução da view.
     permission_classes = [permissions.IsAuthenticated]
 
@@ -50,7 +60,7 @@ class CreateVideoJobView(APIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-class VideoJobDetailView(generics.RetrieveAPIView):
+class VideoJobDetailView(VideoFeatureMixin, generics.RetrieveAPIView):
     # list: permissões verificadas antes da execução da view.
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = VideoJobSerializer

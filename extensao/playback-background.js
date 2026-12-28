@@ -1,19 +1,12 @@
 /** Sessão Me guie: centraliza as mensagens em uma fila, limita o controle à aba vinculada e navega para as URLs registradas; não executa botões do site. */
+import { validatePlaybackConsent } from './playback-policy.js';
 
 // O tutorial pertence a uma aba e seu progresso persiste durante mudanças de página.
 let /* Promise: fila central das alterações da sessão de tutorial entre mensagens concorrentes. */ playbackQueue = Promise.resolve();
-// Inclua aqui apenas origens HTTPS dedicadas à homologação, incluindo a porta se houver.
-const PLAYBACK_TEST_ORIGINS = new Set(globalThis.OctorEnvironment?.playbackTestOrigins ?? []);
-const PLAYBACK_RULE_IDS = [7101, 7102, 7103];
-const PLAYBACK_RESOURCE_TYPES = [
-  'main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object',
-  'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'webtransport', 'webbundle', 'other',
-];
-
-function isTestDestination(url) {
-  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-    || (url.protocol === 'https:' && PLAYBACK_TEST_ORIGINS.has(url.origin));
-}
+const PLAYBACK_RULE_IDS = [7101, 7102];
+// A navegação de topo fica restrita aos domínios consentidos. Sub-recursos e iframes do próprio site
+// (CDN, fontes, APIs, login federado) não são bloqueados: em um sistema real de cliente eles são necessários e não recebem dados do OCTOR.
+const PLAYBACK_NAVIGATION_TYPES = ['main_frame'];
 
 function trainingNarration(narration, sourcePath) {
   const training = /^\/trainings\/(\d+)\/?$/.exec(sourcePath);
@@ -36,22 +29,13 @@ function trainingNarration(narration, sourcePath) {
 
 async function protectPlaybackTab(tabId, origins) {
   const escaped = origins.map(origin => origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const scope = { tabIds: [tabId], resourceTypes: PLAYBACK_RESOURCE_TYPES };
-  // O GitHub entrega CSS e JavaScript pelo CDN oficial. A exceção vale só para arquivos estáticos.
-  const githubAssets = origins.includes('https://github.com') ? [{
-    id: PLAYBACK_RULE_IDS[2], priority: 2, action: {type: 'allow'},
-    condition: {
-      tabIds: [tabId], regexFilter: '^https://github[.]githubassets[.]com/',
-      resourceTypes: ['stylesheet', 'script', 'image', 'font'], requestMethods: ['get'],
-    },
-  }] : [];
+  const scope = { tabIds: [tabId], resourceTypes: PLAYBACK_NAVIGATION_TYPES };
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: PLAYBACK_RULE_IDS,
     addRules: [
-      ...githubAssets,
       { id: PLAYBACK_RULE_IDS[0], priority: 1, action: { type: 'block' }, condition: { ...scope, urlFilter: '*' } },
       { id: PLAYBACK_RULE_IDS[1], priority: 2, action: { type: 'allow' },
-        condition: { ...scope, regexFilter: '^(' + escaped.join('|') + ')/', isUrlFilterCaseSensitive: true } },
+        condition: { ...scope, regexFilter: '^(' + escaped.join('|') + ')(/|$)', isUrlFilterCaseSensitive: true } },
     ],
   });
 }
@@ -99,10 +83,6 @@ async function handlePlayback(message, sender) {
     }
     const steps = message.steps.map((step, index) => {
       let url; try { url = safePlaybackUrl(step.url); } catch { throw new Error('O passo ' + (index+1) + ' tem uma URL inválida. Grave esse passo novamente.'); }
-      const destination = new URL(url);
-      if (!isTestDestination(destination)) {
-        throw new Error(`O passo ${index + 1} usa ${destination.origin}, que ainda não foi autorizado para testes no Me guie. Informe esse endereço ao responsável pela homologação ou acompanhe o passo pelas capturas no OCTOR.`);
-      }
       return {
       url, selector: String(step.selector || '').slice(0, 4000),
       element_text: String(step.element_text || '').slice(0, 200),
@@ -112,13 +92,13 @@ async function handlePlayback(message, sender) {
     }; });
     let completionUrl=null;
     if(message.completionUrl){const candidate=new URL(message.completionUrl);if(candidate.origin!==origin || !/^\/trainings\/\d+$/.test(candidate.pathname))throw new Error('Destino de treinamento inválido.');completionUrl=candidate.href;}
+    // Sem consentimento explícito do usuário que cubra exatamente os domínios do roteiro, nenhuma aba é aberta.
+    const origins = validatePlaybackConsent(steps, completionUrl ? origin : null, message.consent);
     const tab = existingTab || await chrome.tabs.create({ url: 'about:blank' });
     // A referência fica na aplicação autenticada. O site orientado recebe somente as instruções do tutorial.
     const referenceUrl = /^\/(guides|trainings)\/\d+\/?$/.test(source.pathname) ? origin + source.pathname : null;
     try {
-      // A regra é aplicada antes de abrir o primeiro endereço e cobre redirecionamentos e chamadas da aba.
-      const origins = [...new Set(steps.map(step => new URL(step.url).origin))];
-      if (completionUrl && !origins.includes(origin)) origins.push(origin);
+      // A regra é aplicada antes de abrir o primeiro endereço e cobre redirecionamentos de navegação da aba.
       await protectPlaybackTab(tab.id, origins);
       await chrome.storage.local.set({ playback: { tabId: tab.id, title: String(message.title || 'Tutorial'), steps, index: 0, referenceUrl, protectedSession: true, ...(completionUrl?{completionUrl}:{}) } });
       await chrome.tabs.update(tab.id, { url: steps[0].url, active: true });
@@ -139,7 +119,7 @@ async function handlePlayback(message, sender) {
   }
   // Regras de sessão sobrevivem à suspensão do worker, mas não ao fechamento do navegador.
   const rules = playback.protectedSession ? await chrome.declarativeNetRequest.getSessionRules() : [];
-  const protectedTab = PLAYBACK_RULE_IDS.slice(0, 2).every(id => rules.some(rule => rule.id === id && rule.condition.tabIds?.includes(playback.tabId)));
+  const protectedTab = PLAYBACK_RULE_IDS.every(id => rules.some(rule => rule.id === id && rule.condition.tabIds?.includes(playback.tabId)));
   if (!protectedTab) {
     await chrome.storage.local.remove('playback');
     return { playback: null };

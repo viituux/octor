@@ -6,6 +6,8 @@ import {ActivatedRoute, RouterModule} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {TrainingService, Training, trainingError} from '../../services/training.service';
 import {AuthService} from '../../services/auth.service';
+import {DialogService} from '../../services/dialog.service';
+import {buildPlaybackConsent, PlaybackConsent} from '../../services/playback-consent';
 import {TrainingConsentComponent} from '../shared/training-consent.component';
 import {TrainingNavComponent} from './training-nav.component';
 import {StepCaptureComponent} from '../guide-editor/step-capture.component';
@@ -70,7 +72,7 @@ export class TrainingPlayerComponent implements OnInit,OnDestroy {
   consentVersion = '';
   stars=0; comment=''; stepIndex=0;
 
-  constructor(private service:TrainingService, private route:ActivatedRoute, private zone:NgZone, private auth:AuthService) {}
+  constructor(private service:TrainingService, private route:ActivatedRoute, private zone:NgZone, private auth:AuthService, private dialogs:DialogService) {}
 
   /** Obtém o identificador da rota e carrega o progresso do participante. */
   private accessTimer?: ReturnType<typeof setInterval>;
@@ -212,10 +214,9 @@ export class TrainingPlayerComponent implements OnInit,OnDestroy {
   /** Solicita orientação no site real; falhas de extensão não concluem o conteúdo. */
   async playback(){if(this.isReferenceManual){this.notice='Este manual é um conteúdo de referência das telas observadas.';return;}
     if(!this.training?.progress.started_at){await this.start();if(!this.training?.progress.started_at)return;}
-    if (!await this.run('playback')) return;
     const runtime=(window as any).chrome?.runtime,extension=localStorage.getItem('autoguide_extension_id');
     if(!runtime?.sendMessage||!extension){this.notice='Conecte a extensão em Minha conta para usar o Me guie. Você pode acompanhar o conteúdo abaixo.';return;}
-    this.busy=true;this.error='';
+    const completionUrl=location.origin+'/trainings/'+this.id+'?guided=complete';
     const steps = this.steps.map((step: any, index: number) => ({
       url: step.url, selector: step.selector, text: step.text, element_text: step.element_text,
       target: step.target || step.annotations?.find((item: any) => item.type === 'capture_metadata')?.target,
@@ -224,8 +225,20 @@ export class TrainingPlayerComponent implements OnInit,OnDestroy {
         : {path: this.archivedSteps[index]?.live_narration_url,
            range: step.annotations?.find((item: any) => item.type === 'live_narration') ?? {}},
     }));
-    runtime.sendMessage(extension,{action:'START_PLAYBACK',title:this.training!.title,steps,
-      trainingId:this.id,completionUrl:location.origin+'/trainings/'+this.id+'?guided=complete'},
+    let consent:PlaybackConsent;
+    try { consent=buildPlaybackConsent(steps,completionUrl); }
+    catch(err:any){this.error=err.message||'Revise os endereços dos passos antes de iniciar o Me guie.';return;}
+    const destinations=consent.origins.filter(origin=>origin!==location.origin);
+    if(destinations.length){
+      const confirmed=await this.dialogs.confirm(
+        `O Me guie abrirá outra aba e poderá navegar por: ${destinations.join(', ')}. Ao continuar, você autoriza o OCTOR a orientar seus passos somente nesses domínios.`,
+        {title:'Autorizar domínios do Me guie',confirmText:'Autorizar e iniciar'});
+      if(!confirmed)return;
+    }
+    if (!await this.run('playback')) return;
+    this.busy=true;this.error='';
+    runtime.sendMessage(extension,{action:'START_PLAYBACK',title:this.training!.title,steps,consent,
+      trainingId:this.id,completionUrl},
       (response:any)=>this.zone.run(()=>{this.busy=false;
         if(runtime.lastError||response?.error)this.error=response?.error||'Não foi possível abrir a extensão. Reconecte sua conta.';
         else this.notice='Tutorial aberto. Ao concluir, volte aqui para continuar o treinamento.';

@@ -43,7 +43,7 @@ Após a reorganização de pastas, a entrada antiga pode continuar apontando par
 
 A extensão carrega `environment.js` com o endereço público `https://octor.app.br`. Para desenvolvimento local, use uma cópia da pasta e defina `frontendOrigin` e `appOrigins` com a origem local, `apiBase` com `http://localhost:8000/api` e a mesma origem local em `externally_connectable.matches` no manifesto. Recarregue a extensão e conecte a conta do ambiente escolhido.
 
-Em `playbackTestOrigins`, inclua somente origens HTTPS dedicadas à homologação dos procedimentos. Essa lista autoriza o site onde o procedimento será guiado. O domínio do OCTOR pertence a `appOrigins`.
+Não existe mais lista fixa de domínios para o Me guie. A extensão aceita qualquer domínio HTTP/HTTPS de cliente (inclusive `localhost`, `127.0.0.1` e `[::1]`) desde que o roteiro traga um consentimento explícito, montado pela aplicação OCTOR depois que a pessoa confirma a lista de domínios do guia ou treinamento. O domínio do OCTOR continua em `appOrigins`.
 
 As origens locais aceitas estão em `manifest.json` (`externally_connectable`) e nas verificações de mensagens de `background.js`, `playback-background.js` e `playback.js`. `popup.js` também contém o endereço de login. Trocar somente uma constante não adapta toda a comunicação a outro domínio.
 
@@ -71,9 +71,9 @@ O editor solicita `START_PLAYBACK`. O worker mantém sessão e progresso ligados
 
 O Me guie apresenta instruções, destaca elementos e rola a página. O participante decide se executa a ação. Avançar registra o progresso do tutorial sem verificar o resultado da operação.
 
-Por padrão, os passos interativos só podem usar `localhost`, `127.0.0.1` ou `[::1]`. Para liberar um sistema de homologação remoto, o responsável pela extensão deve cadastrar sua origem HTTPS exata (esquema, host e porta) em `PLAYBACK_TEST_ORIGINS`, no `playback-background.js`, e recarregar a extensão. Um passo fora da lista impede a abertura do tutorial. Consulte as capturas no OCTOR para acompanhar procedimentos gravados em produção.
+Antes de abrir a aba guiada, o editor ou o treinamento mostra os domínios que o roteiro vai visitar e só envia `START_PLAYBACK` depois da confirmação. A extensão confere se o consentimento (`version: 1`, `confirmed: true`, `grantedAt` e `origins`) cobre exatamente as origens dos passos e, quando houver, a origem de retorno do treinamento; consentimento ausente, incompleto ou com domínio extra é recusado. Consulte as capturas no OCTOR para acompanhar procedimentos gravados sem iniciar o Me guie.
 
-Durante o Me guie, o Chrome bloqueia as requisições de rede atribuídas à aba guiada para origens fora do roteiro, incluindo redirecionamentos e chamadas a APIs. A rota de retorno ao OCTOR é liberada para concluir treinamentos. Serviços em outras abas ou no servidor de homologação ficam fora desse filtro. Use um ambiente com dados e integrações de teste, pois o participante ainda pode acionar os controles desse ambiente. Se uma dependência externa for bloqueada, use as capturas para consultar o passo.
+Durante o Me guie, o Chrome bloqueia navegações de topo da aba guiada (`main_frame`) para origens fora do roteiro, incluindo redirecionamentos. Sub-recursos e iframes do próprio site (CDN, fontes, APIs, login federado) continuam liberados para que sistemas reais de clientes funcionem; eles não recebem dados do OCTOR. Serviços em outras abas ficam fora desse filtro. Use um ambiente com dados e integrações de teste, pois o participante ainda pode acionar os controles desse ambiente. Se uma navegação de topo for bloqueada, use as capturas para consultar o passo.
 
 ## Mensagens, sessão e API
 

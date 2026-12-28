@@ -1,7 +1,6 @@
-// Esta distribuição usa a API pública do OCTOR. Destinos guiados são exclusivos de homologação.
+// Esta distribuição usa a API pública do OCTOR. O Me guie aceita domínios de clientes somente com consentimento explícito no roteiro.
 globalThis.OctorEnvironment = Object.freeze({
   appOrigins: ['https://octor.app.br'],
   frontendOrigin: 'https://octor.app.br',
   apiBase: 'https://octor.app.br/api',
-  playbackTestOrigins: ['https://github.com', 'https://app.pulsus.mobi'],
 });
