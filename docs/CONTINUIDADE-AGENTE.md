@@ -7,7 +7,7 @@ Atualizado em 16/11/2026. Leia este arquivo e docs/MANUAL-POR-URL-HANDOFF.md ant
 - Repositório: https://github.com/viituux/octor, branch master. Aplicação: https://octor.app.br.
 - Frontend Angular 19 em front/; Django/DRF em back/; PostgreSQL; extensão Chrome Manifest V3 em extensao/.
 - O Me guie orienta o participante, que executa as ações. Não confundir com o agente do Manual por URL.
-- Manual por URL usa Gemini, sem Qwen; chaves ficam no backend. A captura e navegação reais ainda precisam de validação. O usuário decidiu deixar seu aprimoramento para depois e preparar a apresentação da Amostratech.
+- Manual por URL permanece desligado na v1. As rotas e telas são legado interno; não anunciar como recurso ativo.
 - Preserve funcionalidades, dados e controles de acesso. Não confunda publicação com aprovação de testes de ponta a ponta.
 
 ## Correção mais recente: autorização do Pulsus no Me guie
@@ -47,7 +47,7 @@ Credenciais, .env, bancos, capturas privadas, dependências e artefatos temporá
 São duas horas no estande, com falas curtas para os jurados. Equipe: usuário, Daniel e Gustavo. Foram criados 12 slides com notas: problema, público, fluxo, criação de guias, demonstração, Me guie, treinamento, arquitetura, segurança, validação e conclusão.
 Slides: https://docs.google.com/presentation/d/12qKwN80JLf-bks6CqnbiXQk52pTRBy2DL509wR6RFq8/edit
 Materiais locais: C:\Users\victo\Documents\Codex\OCTOR-Amostratech (roteiro e diagrama Excalidraw/PNG/SVG/PDF); não fazem parte deste repositório.
-Próximo passo sugerido: validar guia de demonstração de 3 a 5 passos e gravar vídeo de reserva. Apresentar Manual por URL como em validação. Não prometer conformidade legal, risco zero ou ganhos quantitativos não medidos.
+Próximo passo sugerido: validar guia de demonstração de 3 a 5 passos e gravar vídeo de reserva. Não apresentar Manual por URL como recurso ativo. Não prometer conformidade legal, risco zero ou ganhos quantitativos não medidos.
 ## Diagnóstico da geração e atualização da credencial em 16/11/2026
 
 - A demora relatada na geração de instruções foi investigada no servidor. A AWS estava com carga baixa e memória disponível; o provedor Gemini retornou HTTP 429 RESOURCE_EXHAUSTED.

@@ -6,14 +6,14 @@
 
 ## Visão geral
 
-O OCTOR transforma a execução de tarefas repetitivas em guias visuais reutilizáveis. A extensão do Chrome captura ações, seletores e capturas de tela; o backend organiza guias, equipes, treinamentos e avaliações; o frontend oferece o editor, a biblioteca e o acompanhamento dos resultados. A geração de instruções e o **Manual por URL** usam Gemini no backend.
+O OCTOR transforma a execução de tarefas repetitivas em guias visuais reutilizáveis. A extensão do Chrome captura ações, seletores e capturas de tela; o backend organiza guias, equipes, treinamentos e avaliações; o frontend oferece o editor, a biblioteca e o acompanhamento dos resultados. A geração de instruções usa Gemini no backend. Manual por URL e geração de vídeo não estão disponíveis na Web v1.
 
 ## Destaques
 
 - Gravação de passos com contexto, seletores e verificações de consistência.
 - Editor de guias com instruções apoiadas por IA e narração.
 - **Me guie:** destaca elementos da interface enquanto o usuário executa a tarefa.
-- **Manual por URL:** gera um rascunho a partir de regiões de uma página para revisão.
+- **Me guie:** acompanha um roteiro em uma aba com autorização por domínio e consentimento revalidado pelo servidor.
 - Treinamentos com quiz obrigatório, ranking, estrelas e comentários.
 - Conta, sessões, notificações internas, favoritos, lixeira e equipes.
 
@@ -51,9 +51,9 @@ PROJETO OCTOR/
 │   ├── accounts/         # Conta, Google, sessões e notificações
 │   ├── guides/           # Guias, passos e equipes
 │   ├── trainings/        # Treinamentos, quiz obrigatório e feedback
-│   ├── manuals/          # Capturas privadas, Manual por URL e revisão
+│   ├── manuals/          # Código legado interno, desativado na v1
 │   ├── ai/               # Instruções e narração
-│   └── videos/           # Pipeline de vídeo ainda simulado
+│   └── videos/           # Código legado removido do produto v1
 ├── extensao/             # Chrome MV3: captura, voz e Me guie
 ├── docs/                 # Documentação
 ├── scripts/              # Ferramentas compartilhadas de tema
@@ -75,9 +75,12 @@ Se ainda não existir, copie `back/.env.example` para `back/.env`. Crie o banco 
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py migrate
+back/venv/Scripts/python.exe back/manage.py seed_ai_defaults
 back/venv/Scripts/python.exe back/manage.py createsuperuser
 back/venv/Scripts/python.exe back/manage.py runserver 8000
 ```
+
+`seed_ai_defaults` cria (ou atualiza) a política de sistema `AIPolicy(scope='system')` e os preços `AIPrice` de texto e narração a partir das variáveis `AI_*` de `back/.env`; pode ser repetido sem duplicar linhas. Os valores padrão são de homologação e o teto oficial do plano Free/Pro ainda depende de aprovação. Para redefinição de senha, configure `PUBLIC_APP_URL` e, quando houver domínio verificado, `RESEND_API_KEY`/`RESEND_FROM_EMAIL`; sem chave, o envio usa `EMAIL_HOST` ou `EMAIL_BACKEND` (para ver o e-mail no terminal local, use `django.core.mail.backends.console.EmailBackend`).
 
 Em outro terminal, entre em `front/` e execute `npm ci` e `npm start`. Abra `http://localhost:4200`.
 
@@ -94,9 +97,9 @@ O Compose mantém nomes legados de PostgreSQL e pode conflitar com o banco local
 - Treinamentos com cinco perguntas obrigatórias nas novas versões, ranking por acertos/tempo, estrelas e comentários.
 - Notificações internas com controle de leitura.
 - **Me guie:** abre o sistema e destaca elementos; o usuário realiza as ações.
-- **Manual por URL:** coleta até seis regiões de uma página e gera um rascunho para revisão com Gemini no backend.
+- **Landing pública e guia demo:** `/` apresenta o produto e o guia "Como cadastrar um produto" (Loja Exemplo) aberto em `/demo`, sem login; recuperação de senha em `/esqueci-senha` e `/redefinir-senha`.
 
-As demais funções de IA mantêm a configuração Gemini. Chaves pertencem somente ao backend. O Manual por URL não navega autonomamente entre páginas e seus passos de referência não habilitam Me guie. O pipeline de vídeo é simulado e não produz arquivo final real. Não há captura desktop ou mascote. Treinamentos antigos preservam seu fluxo original.
+As demais funções de IA mantêm a configuração Gemini. Chaves pertencem somente ao backend. Manual por URL e geração de vídeo não são recursos disponíveis na v1. Treinamentos com conteúdo de referência continuam somente para leitura.
 
 A configuração de desenvolvimento exige revisão de CORS, hosts, URLs, HTTPS e acesso à mídia antes de hospedar dados reais. Consulte as limitações na documentação técnica.
 
@@ -106,23 +109,14 @@ Na raiz:
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py check
-back/venv/Scripts/python.exe back/manage.py test manuals --noinput
+back/venv/Scripts/python.exe back/manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
 node --test front/tests/*.test.cjs
 node --test extensao/tests/*.test.cjs
 ```
 
-Em `front/`, execute `npm run build`. O guia técnico inclui os demais testes, dados de demonstração e roteiro de aceitação.
+Em `front/`, execute `npm run build`. O CI equivalente está em `.github/workflows/ci.yml`. Manual por URL e geração de vídeo não estão disponíveis na Web v1. O Me guie exige confirmação por domínio e um comprovante emitido pelo servidor. Detalhes em `docs/P0-EXECUCAO-V1.md`. O guia técnico inclui os demais testes, dados de demonstração e roteiro de aceitação.
 
 Repositório: [viituux/octor](https://github.com/viituux/octor).
-
-### Gemini no Manual por URL
-
-Instale as dependências com `python -m pip install -r back/requirements.txt`.
-Configure `GEMINI_API_KEY` e `GEMINI_MODEL` em `back/.env`. Use um modelo Gemini
-com entrada de imagem e saída JSON e reinicie a API e o worker do manual.
-Carregue a extensão atualizada, abra Manual por URL e informe um objetivo.
-Para validar a troca de conta, use um perfil de teste no YouTube, confira o
-menu e a lista de contas capturados e revise o rascunho antes de criar o guia.
 
 ---
 

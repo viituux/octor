@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions,serializers
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import UserRateThrottle
@@ -28,6 +29,11 @@ class ManualProgressThrottle(UserRateThrottle):
 
 class Base(APIView):
     permission_classes=[permissions.IsAuthenticated]
+    def initial(self,request,*args,**kwargs):
+        super().initial(request,*args,**kwargs)
+        # Recurso oculto na v1 pública: sem a flag, a API responde como inexistente.
+        if not getattr(settings,'MANUAL_BY_URL_ENABLED',False):
+            raise NotFound('Recurso indisponível nesta versão.')
     def run(self,request,pk,lock=False):
         query=ManualRun.objects.filter(owner=request.user)
         return get_object_or_404(query.select_for_update() if lock else query,pk=pk)

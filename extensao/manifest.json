@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OCTOR - Gravador de Procedimentos",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Grava suas ações no navegador e gera tutoriais passo a passo com capturas de tela.",
   "permissions": [
     "activeTab",
@@ -11,7 +11,6 @@
     "scripting",
     "sidePanel"
   ],
-  "optional_permissions": ["downloads"],
   "host_permissions": [
     "<all_urls>"
   ],
@@ -34,8 +33,7 @@
         "theme.js",
         "targets.js",
         "content.js",
-        "playback.js",
-        "manual-bridge.js"
+        "playback.js"
       ],
       "run_at": "document_start"
     }

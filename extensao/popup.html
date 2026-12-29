@@ -50,7 +50,6 @@
           <input type="text" id="guideTitle" placeholder="Ex.: Criar uma fatura" value="Novo Guia">
         </div>
         <label class="microphone-option"><input type="checkbox" id="withMicrophone"> Gravar com microfone</label>
-        <label><input type="checkbox" id="manualCaptureDebug"> Salvar depuração da captura localmente</label>
       </details>
     </div>
 
@@ -80,14 +79,12 @@
       <h2 id="libraryTitle">Seus documentos</h2>
       <div class="library-card">
         <span class="document-icon" aria-hidden="true">☷</span>
-        <p>Abra seus guias ou crie um manual a partir de uma URL.</p>
+        <p>Abra seus guias ou capture um procedimento passo a passo.</p>
         <a class="btn btn-secondary" data-octor-page="/guides">Abrir biblioteca</a>
-        <a class="library-link" data-octor-page="/manuals">Manual por URL</a>
       </div>
     </section>
   </div>
 
-  <section id="manualStatusPanel" class="stats-card hidden"><h2>Manual automático</h2><p id="manualCaptureMessage" role="status"></p><div id="manualAgentReview"></div><button id="btnManualContinue" class="btn btn-primary hidden">Continuar coleta</button><button id="btnManualStop" class="btn btn-secondary hidden">Interromper coleta</button></section>
   <script src="environment.js"></script>
   <script src="dialogs.js"></script>
   <script src="popup.js"></script>

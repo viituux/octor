@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Django)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: octor
+          POSTGRES_USER: octor
+          POSTGRES_PASSWORD: octor
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U octor -d octor"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: back
+    env:
+      DEBUG: "true"
+      SECRET_KEY: ci-throwaway-secret-key-not-for-production-2026
+      JWT_SIGNING_KEY: ci-throwaway-jwt-signing-key-different-from-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: back/requirements.txt
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Migrar PostgreSQL
+        env:
+          DB_NAME: octor
+          DB_USER: octor
+          DB_PASSWORD: octor
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: python manage.py migrate --noinput
+      - name: Verificações do Django
+        run: python manage.py check
+      - name: Conferir migrações pendentes
+        run: python manage.py makemigrations --check --dry-run
+      # ai.tests cobre o lote resiliente (P0-d); accounts.tests cobre a redefinição de senha (P0-c).
+      - name: Testes versionados
+        run: python manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --noinput
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build de produção
+        run: npm run build
+      - name: Testes de lógica
+        run: node --test tests/*.test.cjs
+      - name: Testes de navegador
+        run: npx playwright test
+
+  extension:
+    name: Extensão (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Sintaxe dos scripts
+        working-directory: extensao
+        run: |
+          for file in *.js; do node --check "$file"; done
+      - name: Testes de política do Me guie
+        working-directory: extensao
+        run: node --test tests/*.test.cjs
+
+  package:
+    name: Extensão ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar manifesto
+        run: |
+          node -e "const m=require('./extensao/manifest.json'); if(m.version !== '1.2.6') process.exit(1); if(m.optional_permissions?.includes('downloads') || m.permissions.includes('downloads')) process.exit(1)"
+      - name: Criar pacote
+        run: |
+          mkdir -p dist
+          cd extensao
+          zip -r ../dist/octor-extension-${{ github.sha }}.zip . -x 'tests/*' 'package.json' '.env*' '*.map'
+          cd ../dist
+          sha256sum *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octor-extension-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error

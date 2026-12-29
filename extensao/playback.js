@@ -6,7 +6,10 @@
     window.addEventListener('message', /* Trata evento message no contexto deste módulo; o estado e as verificações do handler delimitam quando a ação é aceita. | @param event — evento do navegador ou ação capturada. | @returns void/undefined. */ async event => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'AUTOGUIDE_START') return;
       try {
-        const result = await chrome.runtime.sendMessage({ action: 'START_PLAYBACK', title: event.data.title, steps: event.data.steps });
+        const message = { action: 'START_PLAYBACK', title: event.data.title, steps: event.data.steps, consent: event.data.consent, guideId: event.data.guideId };
+        if (typeof event.data.completionUrl === 'string' && event.data.completionUrl) message.completionUrl = event.data.completionUrl;
+        if (event.data.trainingId !== undefined) message.trainingId = event.data.trainingId;
+        const result = await chrome.runtime.sendMessage(message);
         window.postMessage({ type: 'AUTOGUIDE_RESULT', requestId: event.data.requestId, extensionId: chrome.runtime.id, ...result }, location.origin);
       } catch (error) {
         window.postMessage({ type: 'AUTOGUIDE_RESULT', requestId: event.data.requestId, success: false, error: error.message }, location.origin);
@@ -267,7 +270,11 @@
       }),
       reference,
       iconButton('×', 'Encerrar', async () => {
-        try { await chrome.runtime.sendMessage({ action: 'STOP_PLAYBACK' }); cleanup(); }
+        try {
+          const revoked = await chrome.runtime.sendMessage({ action: 'REVOKE_PLAYBACK_ORIGIN', origin: location.origin });
+          if (!revoked?.success) throw new Error();
+          await chrome.runtime.sendMessage({ action: 'STOP_PLAYBACK' }); cleanup();
+        }
         catch { status.textContent = 'Não foi possível encerrar. Tente novamente.'; }
       }));
     stepLabel = document.createElement('div'); stepLabel.className = 'step-label';
@@ -358,6 +365,8 @@
   // A consulta periódica detecta navegação SPA; o observer acompanha elementos renderizados depois.
   let lastUrl = location.href;
   setInterval(() => { if (location.href !== lastUrl) { lastUrl = location.href; scrolledTarget = null; schedule(); } }, 500);
+  // Revalida periodicamente a sessão aberta; se o consentimento for revogado, o painel é removido.
+  setInterval(() => { if (session) void refresh(); }, 30000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
   else refresh();
 })();

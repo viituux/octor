@@ -1,0 +1,47 @@
+/* Complemento visual das telas de recuperação de senha; herda a composição de login.component.css. */
+.form-card { max-width: 420px; }
+.field input.invalid { border-color: #b42318; }
+.field-error { color: #b42318 !important; }
+.sent-box {
+  margin: 14px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #b9d7f3;
+  border-radius: 12px;
+  background: #eef6ff;
+  color: #0b3d6e;
+  line-height: 1.55;
+}
+.sent-box p { margin: 0; }
+.info {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #b9d7f3;
+  border-radius: 10px;
+  background: #eef6ff;
+  color: #0b3d6e;
+  line-height: 1.5;
+}
+.form-card .submit { margin-top: 4px; }
+.field small { line-height: 1.45; }
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-weight: 700;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.link-button.primary { background: var(--accent, #0b5cab); color: #fff; }
+.link-button.primary:hover { background: var(--accent-hover, #094c8f); }
+.link-button.secondary { background: #fff; color: var(--accent, #0b5cab); border: 1px solid var(--accent, #0b5cab); }
+.password-hint { display: block; margin: 4px 0 0; color: var(--text-muted, #4b5563); font-size: 13px; }
+.strength { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.strength meter { width: 88px; }
+.strength small { color: var(--text-muted, #4b5563); font-size: 13px; }
+@media (max-width: 480px) {
+  .form-card { max-width: none; }
+}

@@ -11,6 +11,7 @@ from .google_auth import GoogleConfigView, GoogleChallengeView, GoogleLoginView,
 # Dependência: registro e composição das rotas HTTP.
 from django.urls import path
 from .support import SupportReportView
+from .password_reset import PasswordResetRequestView, PasswordResetConfirmView
 # Dependência: validação, emissão e renovação dos tokens JWT.
 from rest_framework_simplejwt.views import TokenRefreshView
 # Dependência: contratos e funções do módulo .views reutilizados neste fluxo.
@@ -27,6 +28,8 @@ urlpatterns = [
     path("profile/avatar/", AvatarView.as_view()),
     path("profile/", ProfileView.as_view()),
     path("password/", SecurityView.as_view()),
+    path("password/reset/", PasswordResetRequestView.as_view(), name="password_reset"),
+    path("password/reset/confirm/", PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
     path("sessions/revoke/", RevokeOtherSessionsView.as_view()),
     path("google/config/", GoogleConfigView.as_view()),
     path("google/challenge/", GoogleChallengeView.as_view()),

@@ -57,6 +57,18 @@ def create_or_update_user_settings(sender, instance, created, **kwargs):
             instance.settings.save(update_fields=['updated_at'])
 
 
+class PasswordResetToken(models.Model):
+    """Token de redefinição de senha: só o hash SHA-256 é persistido, com prazo e uso único."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_tokens')
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['user', 'used_at'], name='password_reset_user_used')]
+
+
 class GoogleAccount(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="google_account")
     picture_url = models.URLField(max_length=2048, blank=True, default="")

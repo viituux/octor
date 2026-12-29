@@ -6,6 +6,7 @@ import {HttpClient} from '@angular/common/http';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {firstValueFrom,timeout} from 'rxjs';
 import {AuthService} from '../../services/auth.service';
+import {FEATURES} from '../../features';
 
 @Component({selector:'app-onboarding-tour',standalone:true,imports:[CommonModule],template:`
  <dialog #dialog aria-modal="true" aria-labelledby="octor-tour-title" aria-describedby="octor-tour-description" (cancel)="skip($event)" (keydown)="key($event)">
@@ -30,7 +31,7 @@ export class OnboardingTourComponent implements AfterViewInit,OnDestroy{
    {title:'Bem-vindo ao OCTOR!',body:'Transforme procedimentos em guias visuais e acompanhe treinamentos em um só lugar. Vamos conhecer os principais controles? Você pode pular e rever este tour pelo menu lateral.',target:null},
    {title:'Seu espaço, do seu jeito',body:'Abra ou recolha o menu lateral por este botão. Nele ficam seus rascunhos, guias publicados, favoritos e espaços de equipe.',target:'#library-menu-toggle'},
    {title:'Crie seu primeiro guia',body:'Comece um rascunho por aqui. Para registrar cliques e capturas, conecte a extensão do OCTOR. Depois, revise os passos e as instruções no editor.',target:'#tour-new-guide'},
-   {title:'Documente uma página pela URL',body:'Informe a URL e o objetivo para coletar telas visíveis e gerar um manual em seções e passos. Revise o resultado antes de aprovar: esse modo não navega nem executa ações sozinho.',target:'[data-tour="manual-url"]'},
+   ...(FEATURES.manualByUrl ? [{title:'Documente uma página pela URL',body:'Informe a URL e o objetivo para coletar telas visíveis e gerar um manual em seções e passos. Revise o resultado antes de aprovar: esse modo não navega nem executa ações sozinho.',target:'[data-tour="manual-url"]'}] : []),
    {title:'Aprenda com os treinamentos',body:'Os treinamentos atribuídos à sua conta aparecem aqui. Consulte o procedimento e conclua as etapas solicitadas, como quiz e avaliação.',target:'[data-tour="trainings"]'},
    {title:'Escolha o tema e comece',body:'Use este botão para alternar entre claro e escuro. Sua escolha fica salva no navegador. Pronto: você já pode explorar o OCTOR! Para rever a apresentação, use “Ver tour do OCTOR” no menu.',target:'[data-tour="theme"]'}
  ];

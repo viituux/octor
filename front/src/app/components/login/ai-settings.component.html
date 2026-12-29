@@ -9,7 +9,7 @@
       <legend>Instruções e perguntas do quiz</legend>
       <p>{{configured.gemini_configured ? 'Usando chave Gemini própria' : 'Usando a IA padrão do OCTOR'}}.</p>
       <label>Chave Gemini <input type="password" name="geminiKey" [(ngModel)]="geminiKey" maxlength="512" autocomplete="new-password" [disabled]="busy"></label>
-      <p class="muted">Deixe em branco para manter a configuração atual. O Manual por URL continua com a integração própria dele.</p>
+      <p class="muted">Deixe em branco para manter a configuração atual.</p>
       <button *ngIf="configured.gemini_configured" type="button" (click)="remove()" [disabled]="busy">Remover chave Gemini</button>
     </fieldset>
     <button class="primary" type="submit" [disabled]="busy || !geminiKey.trim()">Salvar configuração</button>

@@ -3,7 +3,7 @@ import {OctorLogoComponent} from '../shared/octor-logo.component';
 /**
  * Dependência ({ Component, OnDestroy }): decoradores, injeção, signals e ciclo de vida dos componentes Angular.
  */
-import { Component, OnDestroy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 /**
  * Dependência ({ CommonModule }): diretivas e apresentação compartilhada dos templates Angular.
  */
@@ -33,6 +33,8 @@ import { TrainingConsentComponent } from '../shared/training-consent.component';
 export class LoginComponent implements OnDestroy {
  username='';password='';usernameEdited=false;firstName='';email='';isRegistering=false;/* boolean: diferencia carga inicial, estado vazio e conteúdo já recebido. */ loading=false;errorMessage='';showPassword=false;
  consentVersion = '';
+ infoMessage = '';
+ @ViewChild('passwordInput') passwordInput?: ElementRef<HTMLInputElement>;
  updateEmail(value:string) {
   this.email=value;
   if(!this.usernameEdited) this.username=value.includes('@') ? this.suggestedUsername : '';
@@ -58,7 +60,13 @@ export class LoginComponent implements OnDestroy {
   * @returns void/undefined; efeitos nas operações do corpo.
   */
  constructor(private auth:AuthService,private router:Router,public route:ActivatedRoute){
-  this.routeSubscription=route.data.subscribe(data=>{this.isRegistering=data['register']===true;this.email='';this.errorMessage='';this.password='';this.username='';this.usernameEdited=false;this.showPassword=false;this.consentVersion='';});
+  this.routeSubscription=route.data.subscribe(data=>{this.isRegistering=data['register']===true;this.email='';this.errorMessage='';this.password='';this.username='';this.usernameEdited=false;this.showPassword=false;this.consentVersion='';this.infoMessage='';});
+  if(!this.isRegistering){
+   const reset=this.route.snapshot.queryParamMap.get('reset');
+   const email=this.route.snapshot.queryParamMap.get('email');
+   if(email){this.username=email;this.email=email;this.usernameEdited=true;}
+   if(reset==='1'){this.infoMessage='Senha alterada. Entre com sua nova senha. Por segurança, encerramos seus outros acessos.';setTimeout(()=>this.passwordInput?.nativeElement.focus());}
+  }
   if(auth.isAuthenticated())this.finish();
  }
  /**
