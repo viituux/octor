@@ -314,6 +314,16 @@ chrome.tabs.onRemoved.addListener(/* Recebe o evento do navegador/Chrome e deleg
   }).catch(console.error);
 });
 
+// Child tabs escape tabId-scoped navigation rules, so close only popups opened by the guided tab.
+chrome.tabs.onCreated.addListener(tab => {
+  playbackQueue = playbackQueue.then(async () => {
+    const { playback } = await chrome.storage.local.get('playback');
+    if (playback?.protectedSession && tab.openerTabId === playback.tabId && tab.id !== playback.tabId) {
+      await chrome.tabs.remove(tab.id).catch(() => {});
+    }
+  }).catch(console.error);
+});
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes.playback?.oldValue || changes.playback.newValue) return;
   playbackQueue = playbackQueue.then(async () => {

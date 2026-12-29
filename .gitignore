@@ -9,6 +9,8 @@
 back/media/
 # Dependências, caches e artefatos gerados são recriados pelas ferramentas.
 node_modules/
+front/test-results/
+front/playwright-report/
 venv/
 .venv/
 __pycache__/

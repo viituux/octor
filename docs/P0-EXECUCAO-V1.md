@@ -2,7 +2,7 @@
 
 Atualizado em 28/12/2026. Ramo de trabalho: `codex/p0-fundacao-v1`, a partir de `master` (`dbfb4fdc`). Nada foi enviado à Chrome Web Store, nenhuma alteração foi feita em produção e o PR #1 não foi mesclado.
 
-Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[pendente]` exige código adicional ou conta/decisão externa.
+Legenda: `[feito]` foi implementado; `[pendente]` exige execução remota ou validação manual. O branch ainda não tem execução do GitHub Actions.
 
 ## Ordem de execução (do menor esforço para o que desbloqueia a loja primeiro)
 
@@ -19,11 +19,11 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 ## (f) Testes de versão e CI `[feito]`
 
 - `.gitignore` deixou de ignorar `/front/tests/`, `/extensao/tests/`, `/back/**/test_*.py` e `/back/**/tests.py`. Testes passam a ser versionados.
-- `.github/workflows/ci.yml` com três jobs em `ubuntu-latest`:
-  - Backend: Python 3.13, `manage.py check`, `makemigrations --check --dry-run` e testes com `config.test_settings` (SQLite em memória, sem serviço externo). O comando roda `manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests`; as 7 falhas conhecidas de `ai.tests` foram corrigidas no item (d).
-  - Frontend: Node 24, `npm ci`, `npm run build` e `node --test tests/*.test.cjs`.
-  - Extensão: Node 24, `node --check *.js` e `node --test tests/*.test.cjs`.
-- Testes novos: `extensao/tests/playback-policy.test.cjs` (7), `front/tests/playback-consent.test.cjs` (3), `front/tests/public-recovery.test.cjs` (9), `back/manuals/tests.py` (3), `back/videos/tests.py` (2), `back/guides/tests_public_demo.py` (6), `back/accounts/tests.py` (22) e `back/ai/tests.py` (28).
+- `.github/workflows/ci.yml` com quatro jobs em `ubuntu-latest`:
+  - Backend: Python 3.13 com PostgreSQL 16 de serviço, segredos descartáveis e testes `manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests`; as 7 falhas conhecidas de `ai.tests` foram corrigidas no item (d).
+  - Frontend: Node 24, `npm ci`, `npm run build`, `node --test tests/*.test.cjs`, Chromium instalado pelo Playwright e um teste de navegador.
+  - Extensão: Node 24, verificação de sintaxe, testes de política e pacote ZIP com versão 1.2.6.
+- Testes novos: `extensao/tests/playback-policy.test.cjs` (7), `front/tests/training-player-consent.test.cjs` (1), `front/tests/playback-consent.test.cjs` (3), `front/tests/public-recovery.test.cjs` (9), `back/manuals/tests.py` (3), `back/videos/tests.py` (2), `back/guides/tests_public_demo.py` (6), `back/accounts/tests.py` (22) e `back/ai/tests.py` (28).
 - Comandos locais equivalentes:
   - `cd back; python manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput`
   - `cd front; npm run build; node --test tests/*.test.cjs`
@@ -39,9 +39,9 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 - Backend: `MANUAL_BY_URL_ENABLED` e `VIDEO_GENERATION_ENABLED` em `back/config/settings.py`, ambas `false` por padrão e documentadas em `back/.env.example`.
   - `manuals.views.Base.initial` responde 404 quando o Manual está desligado (autenticação continua sendo exigida antes).
   - `videos.views.VideoFeatureMixin` responde 404 em criação e consulta de vídeo quando desligado; nenhuma tarefa é enfileirada.
-- Extensão: removida a permissão opcional `downloads` do `manifest.json`. Ela só era pedida pelo depuração do Manual por URL, oculto na v1. O código que baixa evidências continua inativo porque o recurso está desligado no backend e no frontend.
+- Extensão: removida a permissão `downloads` e o código de download de evidências. O Manual por URL permanece desligado.
 - Validação: testes de backend cobrem 404 por padrão e funcionamento com a chave ligada; teste do front confere os padrões das chaves.
-- Pendente: decidir se o código do pipeline simulado (`back/videos/tasks.py`) será removido de vez ou substituído por render real em versão futura.
+- O pipeline simulado de vídeo foi removido; geração de vídeo não é recurso da Web v1.
 
 ## (a) Me guie fora dos domínios fixos `[feito]`
 
@@ -62,7 +62,7 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
   - `scripting`: injetar `targets.js`/`content.js` e rolar a página durante a coleta.
   - `declarativeNetRequestWithHostAccess`: bloquear navegação de topo fora dos domínios consentidos no Me guie.
   - `sidePanel`: painel nativo.
-  - `downloads` (opcional): removida, uso restrito ao debug do Manual por URL.
+  - `downloads`: removida junto com o código de download.
   - `<all_urls>` em `host_permissions` e `content_scripts`: necessária para gravar e orientar em sistemas variados de clientes; justificar na ficha da loja como "sites escolhidos pelo usuário durante gravação/treinamento".
 - `docs/POLITICA-DE-PRIVACIDADE-EXTENSAO-RASCUNHO.md` continua como rascunho separado; a versão pública está no componente.
 - Pendente externo: dados jurídicos, conta de desenvolvedor (US$ 5), conta demo com dados fictícios, screenshots e preenchimento da ficha da loja. `docs/CHROME-WEB-STORE-PUBLICACAO.md` foi atualizado com o status das permissões.
@@ -98,16 +98,16 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 
 ## Checklist ponta a ponta antes de publicar `[pendente]`
 
-- [ ] CI verde no PR, incluindo `ai.tests` e `accounts.tests` (validado localmente; rodar no PR).
+- [ ] CI verde no GitHub. O workflow está configurado para PostgreSQL, inclui `ai.tests`, instala Chromium, executa testes de navegador e empacota o ZIP.
 - [x] Landing em `/` e guia demo abertos sem login (validado por testes e build local; conteúdo depende de aprovação).
 - [ ] `/privacidade` acessível sem login e texto aprovado juridicamente; URL enviada à ficha da loja.
 - [ ] Cadastro, login, convite e recuperação de senha por e-mail real (Resend) testados (código e envio simulados validados localmente; falta conta/domínio Resend).
 - [ ] Conta demo com dados fictícios e screenshots reais (ilustrações SVG do demo criadas; screenshots da extensão ainda não).
-- [ ] Extensão empacotada na versão 1.2.6: gravar, finalizar e abrir o guia no editor.
-- [ ] Me guie em domínio de cliente: diálogo lista os domínios, consentimento recusado bloqueia, consentimento aceito abre a aba e conclui o treinamento.
+- [x] Job de pacote da extensão define versão 1.2.6, empacota ZIP e gera SHA256; validação funcional no Chrome continua pendente.
+- [ ] Me guie em domínio de cliente: confirmar cada origem, comprovante servidor ligado aos passos atuais do guia, iniciar e concluir no Chrome real.
 - [ ] Me guie bloqueia navegação de topo para domínio fora do consentimento, sem quebrar CDN/API do site guiado.
-- [ ] Manual por URL oculto no menu, nas rotas, no tour e na API (404) com as chaves padrão.
-- [ ] Geração de vídeo sem botão e com API 404.
+- [x] Manual por URL oculto no menu, nas rotas, no tour e na API (404) com as chaves padrão.
+- [x] Geração de vídeo sem botão e com API 404; pipeline simulado removido.
 - [x] Lote de IA: 429/503/401/402/403 param o lote preservando textos já gerados, disjuntor atuando e teto em BRL respeitado (testes automatizados; falta validar com chave real em homologação).
 - [ ] `seed_ai_defaults` executado no banco de homologação/produção com o teto oficial aprovado pelo Fundador/CFO.
 - [ ] Conta de desenvolvedor da Chrome Web Store criada, taxa paga e ficha revisada contra `docs/CHROME-WEB-STORE-PUBLICACAO.md`.

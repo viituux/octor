@@ -26,7 +26,7 @@ def production_key(name):
 DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1")
 if DEBUG:
     SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-autoguide-default-key")
-    JWT_SIGNING_KEY = SECRET_KEY
+    JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY", SECRET_KEY)
     ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
 else:
     SECRET_KEY = production_key("SECRET_KEY")

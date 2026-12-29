@@ -33,6 +33,27 @@ def _token_hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _origin_from_url(value):
+    from urllib.parse import urlsplit
+    if not isinstance(value, str):
+        raise ValueError("invalid URL")
+    parsed = urlsplit(value)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("invalid port") from exc
+    host = (parsed.hostname or "").lower()
+    if not host or parsed.username or parsed.password or parsed.scheme not in ("https", "http"):
+        raise ValueError("invalid origin")
+    local = host in {"localhost", "127.0.0.1", "::1"} and parsed.scheme == "http"
+    if parsed.scheme != "https" and not local:
+        raise ValueError("HTTPS required")
+    if ":" in host:
+        host = f"[{host}]"
+    default_port = (parsed.scheme == "https" and port == 443) or (parsed.scheme == "http" and port == 80)
+    return f"{parsed.scheme}://{host}{(':' + str(port)) if port and not default_port else ''}"
+
+
 def _normalize_origins(raw):
     if not isinstance(raw, list) or not raw or len(raw) > 64:
         raise serializers.ValidationError({"origins": "Informe uma lista válida de domínios."})
@@ -40,20 +61,15 @@ def _normalize_origins(raw):
     for value in raw:
         if not isinstance(value, str):
             raise serializers.ValidationError({"origins": "Domínio inválido."})
-        from urllib.parse import urlsplit
         try:
+            parsed_origin = _origin_from_url(value)
+            from urllib.parse import urlsplit
             parsed = urlsplit(value)
-            port = parsed.port
         except ValueError:
             raise serializers.ValidationError({"origins": "Domínio inválido."})
-        if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.username or parsed.password:
-            raise serializers.ValidationError({"origins": "Use origens HTTPS válidas."})
-        local = parsed.hostname in {"localhost", "127.0.0.1", "::1"} and parsed.scheme == "http"
-        if parsed.scheme != "https" and not local:
-            raise serializers.ValidationError({"origins": "Use HTTPS fora do ambiente local."})
         if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
             raise serializers.ValidationError({"origins": "Informe somente a origem, sem caminho."})
-        result.add(f"{parsed.scheme}://{parsed.netloc}")
+        result.add(parsed_origin)
     return sorted(result)
 
 
@@ -70,6 +86,18 @@ class PlaybackConsentCreateView(APIView):
         if guide.owner_id != request.user.id and assigned_training(guide, request.user) is None:
             return Response(status=status.HTTP_403_FORBIDDEN)
         origins = _normalize_origins(request.data.get("origins"))
+        from .models import Step
+        expected = set()
+        step_urls = list(Step.objects.filter(guide=guide).order_by("order", "id").values_list("url", flat=True))
+        if not step_urls or any(not url for url in step_urls):
+            raise serializers.ValidationError({"origins": "Todos os passos precisam ter uma origem HTTPS válida."})
+        for step_url in step_urls:
+            try:
+                expected.add(_origin_from_url(step_url or ""))
+            except ValueError:
+                return Response({"detail": "Um passo contém uma origem inválida."}, status=status.HTTP_400_BAD_REQUEST)
+        if set(origins) != expected:
+            raise serializers.ValidationError({"origins": "As origens precisam corresponder exatamente aos passos atuais do guia."})
         token = secrets.token_urlsafe(32)
         record = PlaybackConsent.objects.create(
             guide=guide, user=request.user, token_hash=_token_hash(token), origins=origins,
@@ -92,6 +120,14 @@ class PlaybackConsentValidateView(APIView):
         if not is_test_authorized(record.guide):
             return Response({"valid": False}, status=status.HTTP_403_FORBIDDEN)
         if record.guide.owner_id != request.user.id and assigned_training(record.guide, request.user) is None:
+            return Response({"valid": False}, status=status.HTTP_403_FORBIDDEN)
+        from .models import Step
+        step_urls = list(Step.objects.filter(guide=record.guide).order_by("order", "id").values_list("url", flat=True))
+        try:
+            current_origins = sorted({_origin_from_url(url or "") for url in step_urls})
+        except ValueError:
+            current_origins = []
+        if not current_origins or current_origins != sorted(record.origins):
             return Response({"valid": False}, status=status.HTTP_403_FORBIDDEN)
         return Response({"valid": True, "origins": record.origins, "guide_id": record.guide_id})
 

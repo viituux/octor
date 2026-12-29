@@ -1,5 +1,6 @@
 /** Participante: conteúdo → quiz → avaliação; versões antigas preservam o fluxo original. */
 import {Component, OnInit, OnDestroy, NgZone} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, RouterModule} from '@angular/router';
@@ -8,6 +9,7 @@ import {TrainingService, Training, trainingError} from '../../services/training.
 import {AuthService} from '../../services/auth.service';
 import {DialogService} from '../../services/dialog.service';
 import {buildPlaybackConsent, PlaybackConsent} from '../../services/playback-consent';
+import {API_BASE} from '../../api-config';
 import {TrainingConsentComponent} from '../shared/training-consent.component';
 import {TrainingNavComponent} from './training-nav.component';
 import {StepCaptureComponent} from '../guide-editor/step-capture.component';
@@ -72,7 +74,7 @@ export class TrainingPlayerComponent implements OnInit,OnDestroy {
   consentVersion = '';
   stars=0; comment=''; stepIndex=0;
 
-  constructor(private service:TrainingService, private route:ActivatedRoute, private zone:NgZone, private auth:AuthService, private dialogs:DialogService) {}
+  constructor(private service:TrainingService, private route:ActivatedRoute, private zone:NgZone, private auth:AuthService, private dialogs:DialogService, private http:HttpClient) {}
 
   /** Obtém o identificador da rota e carrega o progresso do participante. */
   private accessTimer?: ReturnType<typeof setInterval>;
@@ -226,21 +228,33 @@ export class TrainingPlayerComponent implements OnInit,OnDestroy {
            range: step.annotations?.find((item: any) => item.type === 'live_narration') ?? {}},
     }));
     let consent:PlaybackConsent;
-    try { consent=buildPlaybackConsent(steps,completionUrl); }
+    const stepOrigins:string[]=[];
+    try { consent=buildPlaybackConsent(steps); for(const step of steps){const url=new URL(step.url);if(!stepOrigins.includes(url.origin))stepOrigins.push(url.origin);} }
     catch(err:any){this.error=err.message||'Revise os endereços dos passos antes de iniciar o Me guie.';return;}
-    const destinations=consent.origins.filter(origin=>origin!==location.origin);
-    if(destinations.length){
+    const approvedOrigins:string[]=[];
+    for (const origin of stepOrigins) {
       const confirmed=await this.dialogs.confirm(
-        `O Me guie abrirá outra aba e poderá navegar por: ${destinations.join(', ')}. Ao continuar, você autoriza o OCTOR a orientar seus passos somente nesses domínios.`,
-        {title:'Autorizar domínios do Me guie',confirmText:'Autorizar e iniciar'});
+        `O Me guie poderá navegar em ${origin}. Autorize somente se você reconhece esse domínio. O OCTOR não clica, digita nem envia formulários.`,
+        {title:'Autorizar domínio do Me guie',confirmText:'Autorizar este domínio'});
       if(!confirmed)return;
+      approvedOrigins.push(origin);
     }
-    if (!await this.run('playback')) return;
+    try {
+      const receipt:any=await firstValueFrom(this.http.post(`${API_BASE}/guides/${this.training!.guide}/playback-consents/`,{origins:approvedOrigins}));
+      consent={...consent,token:receipt.token,origins:receipt.origins};
+    } catch(err:any) {
+      this.error=err.error?.detail||'Não foi possível registrar sua autorização no OCTOR.';
+      return;
+    }
+    if (!await this.run('playback')) {
+      void firstValueFrom(this.http.post(`${API_BASE}/playback-consents/revoke/`,{token:consent.token})).catch(()=>{});
+      return;
+    }
     this.busy=true;this.error='';
     runtime.sendMessage(extension,{action:'START_PLAYBACK',title:this.training!.title,steps,consent,
-      trainingId:this.id,completionUrl},
+      guideId:this.training!.guide,trainingId:this.id},
       (response:any)=>this.zone.run(()=>{this.busy=false;
-        if(runtime.lastError||response?.error)this.error=response?.error||'Não foi possível abrir a extensão. Reconecte sua conta.';
+        if(runtime.lastError||response?.error){this.error=response?.error||'Não foi possível abrir a extensão. Reconecte sua conta.';void firstValueFrom(this.http.post(`${API_BASE}/playback-consents/revoke/`,{token:consent.token})).catch(()=>{});}
         else this.notice='Tutorial aberto. Ao concluir, volte aqui para continuar o treinamento.';
       }));
   }

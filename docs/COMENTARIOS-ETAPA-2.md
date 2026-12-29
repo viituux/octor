@@ -41,13 +41,13 @@ Dependências, ambiente virtual, caches, builds, banco e mídia não são códig
 ## Limitações existentes explicitadas, sem correção funcional
 
 - O Me guie orienta, destaca, rola e navega; não comprova que a ação aconteceu ao clicar em Próximo/Pular.
-- A validação de URL do tutorial aceita HTTP/HTTPS; não constitui uma lista de ambientes permitidos.
+- As URLs do tutorial são validadas contra origens exatas registradas pelo servidor; HTTPS é obrigatório fora de localhost. A navegação em popups abertos pela aba guiada é encerrada.
 - Ignorar eventos de senha não equivale a mascarar todos os dados sensíveis da imagem capturada.
 - O interceptor web atual aplica a sessão conforme sua condição local; esta etapa não implementa uma nova política por domínio.
-- O pipeline de vídeo atual simula etapas/progresso; não renderiza vídeo real.
+- O pipeline de vídeo simulado foi removido do produto v1; não há endpoint nem tarefa de renderização.
 - O ambiente virtual movido continua devendo ser usado pelo interpretador (`python.exe -m pip`, `python.exe -m celery`) conforme o relatório da etapa 1.
 
-Esses pontos foram comentados como funcionamento atual. Nenhuma implementação de segurança, automação ou vídeo foi acrescentada.
+Esses pontos registram o estado da auditoria anterior. O código simulado de vídeo foi removido; não há promessa de renderização real.
 
 ## Validação
 

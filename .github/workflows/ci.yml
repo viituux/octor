@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -31,6 +31,11 @@ jobs:
     defaults:
       run:
         working-directory: back
+    env:
+      DEBUG: "true"
+      SECRET_KEY: ci-throwaway-secret-key-not-for-production-2026
+      JWT_SIGNING_KEY: ci-throwaway-jwt-signing-key-different-from-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1,testserver
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -71,6 +76,8 @@ jobs:
           cache-dependency-path: front/package-lock.json
       - name: Instalar dependências
         run: npm ci --no-audit --no-fund
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
       - name: Build de produção
         run: npm run build
       - name: Testes de lógica
@@ -101,7 +108,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validar manifesto
         run: |
-          node -e "const m=require('./extensao/manifest.json'); if(!/^\d+\.\d+\.\d+$/.test(m.version)) process.exit(1); if(m.optional_permissions?.includes('downloads') || m.permissions.includes('downloads')) process.exit(1)"
+          node -e "const m=require('./extensao/manifest.json'); if(m.version !== '1.2.6') process.exit(1); if(m.optional_permissions?.includes('downloads') || m.permissions.includes('downloads')) process.exit(1)"
       - name: Criar pacote
         run: |
           mkdir -p dist
