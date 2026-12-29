@@ -23,6 +23,14 @@ test('recusa passo sem URL ou com protocolo não navegável', async () => {
   assert.throws(() => buildPlaybackConsent([{ url: 'https://user:pass@site.com' }]), /endereço não aceito/);
 });
 
+test('aceita HTTPS público e HTTP localhost com porta de desenvolvimento', async () => {
+  const { buildPlaybackConsent } = await consent;
+  assert.deepEqual(buildPlaybackConsent([{url:'https://cliente.example/path'}]).origins, ['https://cliente.example']);
+  assert.deepEqual(buildPlaybackConsent([{url:'http://localhost/path'}]).origins, ['http://localhost']);
+  assert.throws(() => buildPlaybackConsent([{url:'http://cliente.example/path'}]), /endereço não aceito/);
+  assert.deepEqual(buildPlaybackConsent([{url:'http://localhost:4200/path'}]).origins, ['http://localhost:4200']);
+});
+
 test('os padrões da v1 mantêm Manual por URL e vídeo ocultos', async () => {
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');

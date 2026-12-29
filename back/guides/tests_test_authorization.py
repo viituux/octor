@@ -30,6 +30,41 @@ class TestAuthorizationTests(APITestCase):
         self.assertEqual(response.status_code,200,response.data)
         return response
 
+    def test_playback_consent_is_origin_scoped_server_validated_and_revocable(self):
+        self.approve()
+        self.client.force_authenticate(self.owner)
+        endpoint = f'/api/guides/{self.guide.pk}/playback-consents/'
+        bad = self.client.post(endpoint, {'origins': ['http://evil.example']}, format='json')
+        self.assertEqual(bad.status_code, 400)
+        created = self.client.post(endpoint, {'origins': ['https://example.com']}, format='json')
+        self.assertEqual(created.status_code, 201, created.data)
+        token = created.data['token']
+        validate = '/api/playback-consents/validate/'
+        self.assertEqual(self.client.post(validate, {'token': token}, format='json').data['valid'], True)
+        self.assertEqual(self.client.post('/api/playback-consents/revoke/', {'token': token}, format='json').status_code, 204)
+        self.assertEqual(self.client.post(validate, {'token': token}, format='json').status_code, 404)
+
+    def test_playback_consent_cannot_be_used_or_revoked_by_another_account(self):
+        self.approve()
+        self.client.force_authenticate(self.owner)
+        created = self.client.post(f'/api/guides/{self.guide.pk}/playback-consents/', {'origins': ['https://example.com']}, format='json')
+        token = created.data['token']
+        self.client.force_authenticate(self.other)
+        self.assertNotEqual(self.client.post('/api/playback-consents/validate/', {'token': token}, format='json').status_code, 200)
+        self.assertNotEqual(self.client.post('/api/playback-consents/revoke/', {'token': token}, format='json').status_code, 204)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.post('/api/playback-consents/validate/', {'token': token}, format='json').status_code, 200)
+
+    def test_playback_origin_revocation_invalidates_matching_receipts(self):
+        self.approve()
+        self.client.force_authenticate(self.owner)
+        url = f'/api/guides/{self.guide.pk}/playback-consents/'
+        first = self.client.post(url, {'origins': ['https://example.com']}, format='json').data['token']
+        second = self.client.post(url, {'origins': ['https://other.example']}, format='json').data['token']
+        self.assertEqual(self.client.post('/api/playback-consents/revoke-origin/', {'origin': 'https://example.com'}, format='json').data['revoked'], 1)
+        self.assertEqual(self.client.post('/api/playback-consents/validate/', {'token': first}, format='json').status_code, 404)
+        self.assertEqual(self.client.post('/api/playback-consents/validate/', {'token': second}, format='json').status_code, 200)
+
     def test_old_environment_is_not_authorization_and_direct_routes_are_blocked(self):
         self.client.force_authenticate(self.student)
         listing=self.client.get('/api/trainings/').data[0]

@@ -1,9 +1,10 @@
-name: CI
+﻿name: CI
 
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +17,17 @@ jobs:
   backend:
     name: Backend (Django)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: octor
+          POSTGRES_USER: octor
+          POSTGRES_PASSWORD: octor
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U octor -d octor"
+          --health-interval 10s --health-timeout 5s --health-retries 5
     defaults:
       run:
         working-directory: back
@@ -28,13 +40,21 @@ jobs:
           cache-dependency-path: back/requirements.txt
       - name: Instalar dependências
         run: pip install -r requirements.txt
+      - name: Migrar PostgreSQL
+        env:
+          DB_NAME: octor
+          DB_USER: octor
+          DB_PASSWORD: octor
+          DB_HOST: localhost
+          DB_PORT: 5432
+        run: python manage.py migrate --noinput
       - name: Verificações do Django
-        run: python manage.py check --settings=config.test_settings
+        run: python manage.py check
       - name: Conferir migrações pendentes
-        run: python manage.py makemigrations --check --dry-run --settings=config.test_settings
+        run: python manage.py makemigrations --check --dry-run
       # ai.tests cobre o lote resiliente (P0-d); accounts.tests cobre a redefinição de senha (P0-c).
       - name: Testes versionados
-        run: python manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
+        run: python manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --noinput
 
   frontend:
     name: Frontend (Angular)
@@ -55,6 +75,8 @@ jobs:
         run: npm run build
       - name: Testes de lógica
         run: node --test tests/*.test.cjs
+      - name: Testes de navegador
+        run: npx playwright test
 
   extension:
     name: Extensão (Node)
@@ -71,3 +93,24 @@ jobs:
       - name: Testes de política do Me guie
         working-directory: extensao
         run: node --test tests/*.test.cjs
+
+  package:
+    name: Extensão ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar manifesto
+        run: |
+          node -e "const m=require('./extensao/manifest.json'); if(!/^\d+\.\d+\.\d+$/.test(m.version)) process.exit(1); if(m.optional_permissions?.includes('downloads') || m.permissions.includes('downloads')) process.exit(1)"
+      - name: Criar pacote
+        run: |
+          mkdir -p dist
+          cd extensao
+          zip -r ../dist/octor-extension-${{ github.sha }}.zip . -x 'tests/*' 'package.json' '.env*' '*.map'
+          cd ../dist
+          sha256sum *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octor-extension-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error

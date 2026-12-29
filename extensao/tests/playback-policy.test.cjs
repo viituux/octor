@@ -11,6 +11,7 @@ const consent = (overrides = {}) => ({
   version: 1,
   confirmed: true,
   grantedAt: '2026-12-28T12:00:00.000Z',
+  token: 'server-issued-receipt-token-12345',
   origins: ['https://sso.cliente.com.br', 'https://app.cliente.com.br'],
   ...overrides,
 });

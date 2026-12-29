@@ -1,4 +1,4 @@
-# Configuração Django carregada do ambiente local: aplicações, banco, autenticação, permissões de origem e provedores de IA.
+﻿# Configuração Django carregada do ambiente local: aplicações, banco, autenticação, permissões de origem e provedores de IA.
 # Dependência: datas e intervalos usados por expiração e filtros.
 from datetime import timedelta
 # Dependência: composição de caminhos de arquivos independente de concatenação manual.
@@ -62,7 +62,6 @@ INSTALLED_APPS = [
     "accounts",
     "guides",
     "trainings",
-    "videos",
     "ai",
     "manuals",
 ]
@@ -272,5 +271,3 @@ PUBLIC_DEMO_GUIDE_SLUG = os.getenv('PUBLIC_DEMO_GUIDE_SLUG', 'como-cadastrar-um-
 
 # Recursos ocultos na v1 pública. O Manual por URL só é liberado depois que o PR #1 for aprovado e homologado.
 MANUAL_BY_URL_ENABLED = os.getenv('MANUAL_BY_URL_ENABLED', 'false').lower() in ('true', '1')
-# O pipeline de vídeo é simulado (não gera arquivo real) e fica desligado por padrão.
-VIDEO_GENERATION_ENABLED = os.getenv('VIDEO_GENERATION_ENABLED', 'false').lower() in ('true', '1')

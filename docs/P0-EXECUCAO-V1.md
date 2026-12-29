@@ -20,12 +20,12 @@ Legenda: `[feito]` já está no ramo e passa nas verificações locais; `[penden
 
 - `.gitignore` deixou de ignorar `/front/tests/`, `/extensao/tests/`, `/back/**/test_*.py` e `/back/**/tests.py`. Testes passam a ser versionados.
 - `.github/workflows/ci.yml` com três jobs em `ubuntu-latest`:
-  - Backend: Python 3.13, `manage.py check`, `makemigrations --check --dry-run` e testes com `config.test_settings` (SQLite em memória, sem serviço externo). O comando roda `manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests`; as 7 falhas conhecidas de `ai.tests` foram corrigidas no item (d).
+  - Backend: Python 3.13, `manage.py check`, `makemigrations --check --dry-run` e testes com `config.test_settings` (SQLite em memória, sem serviço externo). O comando roda `manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests`; as 7 falhas conhecidas de `ai.tests` foram corrigidas no item (d).
   - Frontend: Node 24, `npm ci`, `npm run build` e `node --test tests/*.test.cjs`.
   - Extensão: Node 24, `node --check *.js` e `node --test tests/*.test.cjs`.
 - Testes novos: `extensao/tests/playback-policy.test.cjs` (7), `front/tests/playback-consent.test.cjs` (3), `front/tests/public-recovery.test.cjs` (9), `back/manuals/tests.py` (3), `back/videos/tests.py` (2), `back/guides/tests_public_demo.py` (6), `back/accounts/tests.py` (22) e `back/ai/tests.py` (28).
 - Comandos locais equivalentes:
-  - `cd back; python manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput`
+  - `cd back; python manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput`
   - `cd front; npm run build; node --test tests/*.test.cjs`
   - `cd extensao; node --test tests/*.test.cjs`
 - O teste do front importa `playback-consent.ts` direto no Node 24 (remoção de tipos nativa). Por isso o CI usa Node 24.

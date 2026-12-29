@@ -110,7 +110,7 @@ Na raiz:
 
 ```powershell
 back/venv/Scripts/python.exe back/manage.py check
-back/venv/Scripts/python.exe back/manage.py test manuals.tests videos.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
+back/venv/Scripts/python.exe back/manage.py test manuals.tests guides.tests_test_authorization guides.tests_public_demo accounts.tests ai.tests --settings=config.test_settings --noinput
 node --test front/tests/*.test.cjs
 node --test extensao/tests/*.test.cjs
 ```

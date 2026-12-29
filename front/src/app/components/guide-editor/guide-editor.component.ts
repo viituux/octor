@@ -2,6 +2,7 @@ import { OctorLoadingComponent } from '../shared/octor-loading.component';
 import {OctorLogoComponent} from '../shared/octor-logo.component';
 import {DialogService} from '../../services/dialog.service';
 import {buildPlaybackConsent} from '../../services/playback-consent';
+import {API_BASE} from '../../api-config';
 /** Editor de procedimentos: carrega guia, mantém rascunhos, persiste alterações e oferece geração, exportação e Me guie; permissões vêm do contrato da API. */
 /**
  * Dependência ({ firstValueFrom }): composição dos fluxos assíncronos e conversão/observação das respostas HTTP.
@@ -39,11 +40,13 @@ import { GuideService, Guide, Step } from '../../services/guide.service';
  * Dependência ({ AuthService }): contratos e comportamento compartilhados de ../../services/auth.service.
  */
 import { AuthService } from '../../services/auth.service';
+import { HttpClient } from '@angular/common/http';
+import { HttpClientModule } from '@angular/common/http';
 
 @Component({
   selector: 'app-guide-editor',
   standalone: true,
-  imports:[OctorLoadingComponent,OctorLogoComponent,CommonModule, FormsModule, RouterModule, StepNarrationComponent, StepCaptureComponent],
+  imports:[OctorLoadingComponent,OctorLogoComponent,CommonModule, FormsModule, RouterModule, HttpClientModule, StepNarrationComponent, StepCaptureComponent],
   templateUrl: './guide-editor.component.html',
   styleUrls: ['./guide-editor.component.css']
 })
@@ -177,20 +180,41 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
       this.playbackMessage = err.message || 'Revise os endereços dos passos antes de iniciar o Me guie.';
       return;
     }
-    const confirmed = await this.dialogs.confirm(
-      `O Me guie abrirá outra aba e poderá navegar por: ${consent.origins.join(', ')}. Ao continuar, você autoriza o OCTOR a orientar seus passos somente nesses domínios.`,
-      {title: 'Autorizar domínios do Me guie', confirmText: 'Autorizar e iniciar'},
-    );
+    const approvedOrigins: string[] = [];
+    for (const origin of consent.origins) {
+      const approved = await this.dialogs.confirm(
+        `O Me guie poderá navegar em ${origin}. Autorize somente se você reconhece esse domínio. O OCTOR não clica, digita nem envia formulários. Requisições e recursos carregados pela página continuam sob controle do próprio site.`,
+        {title: 'Autorizar domínio do Me guie', confirmText: 'Autorizar este domínio'},
+      );
+      if (!approved || this.destroyed) break;
+      approvedOrigins.push(origin);
+    }
+    const confirmed = approvedOrigins.length === consent.origins.length;
     if (!confirmed || this.destroyed) {
       this.playbackStarting = false;
       return;
     }
+    try {
+      const receipt: any = await firstValueFrom(this.http.post(`${API_BASE}/guides/${this.guide.id}/playback-consents/`, {origins: approvedOrigins}));
+      consent = {...consent, token: receipt.token, consentId: receipt.id, origins: receipt.origins};
+    } catch (err: any) {
+      this.playbackStarting = false;
+      this.playbackMessage = err.error?.detail || 'Não foi possível registrar sua autorização no OCTOR.';
+      return;
+    }
     const requestId = crypto.randomUUID();
+    let receiptRevoked = false;
+    const revokeReceipt = () => {
+      if (receiptRevoked) return;
+      receiptRevoked = true;
+      void firstValueFrom(this.http.post(`${API_BASE}/playback-consents/revoke/`, {token: consent.token})).catch(() => {});
+    };
     this.playbackListener = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.requestId !== requestId) return;
       if (/^[a-p]{32}$/.test(event.data.extensionId || '')) localStorage.setItem('autoguide_extension_id', event.data.extensionId);
       if (event.data.type !== 'AUTOGUIDE_RESULT') return;
       this.clearPlaybackRequest();
+      if (!event.data.success) revokeReceipt();
       this.playbackMessage = event.data.success ? 'Tutorial aberto na aba de orientação.' :
         (event.data.error || 'Não foi possível abrir o tutorial.');
     };
@@ -199,7 +223,7 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
       this.clearPlaybackRequest();
       this.playbackMessage = 'A extensão não respondeu. Recarregue o OCTOR em chrome://extensions e esta página. Se necessário, use Entrar pelo navegador na barra lateral para reconectar.';
     }, 10000);
-    const payload = { type: 'AUTOGUIDE_START', requestId, title: this.guideTitle, consent,
+    const payload = { type: 'AUTOGUIDE_START', requestId, title: this.guideTitle, consent, guideId: this.guide.id,
       steps: this.guide.steps.map(step => ({ url: step.url, selector: step.selector, text: step.text, element_text: step.element_text,
         narration: {
           path: this.guideNarrationPath(step.narration_url || step.live_narration_url),
@@ -321,7 +345,8 @@ export class GuideEditorComponent implements OnInit, OnDestroy {
     private guideService: GuideService,
     private router: Router,
     private dialogs: DialogService,
-    private auth: AuthService
+    private auth: AuthService,
+    private http: HttpClient
   ) {}
 
   /**

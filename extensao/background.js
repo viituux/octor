@@ -1,5 +1,5 @@
-import './environment.js';
-import {installManualCapture} from './manual-background.js';
+﻿import './environment.js';
+import './manual-background.js';
 /** Worker da extensão: coordena estado, fila de capturas e envio autenticado. Imagens precisam corresponder à cena da ação; falhas de envio preservam a gravação. */
 /**
  * Dependência (efeitos de inicialização): contratos e comportamento compartilhados de ./playback-background.js.
@@ -288,7 +288,6 @@ chrome.runtime.onMessage.addListener(/* Recebe o evento do navegador/Chrome e de
     ACTION_PERFORMED: /* Encaminha a ação confirmada para sua associação à captura e ao passo. | @returns resultado de handleCapturedAction(...). */ () => handleCapturedAction(message.eventData, sender),
     START_RECORDING: /* Valida o estado anterior e inicia a nova sessão de gravação. | @returns objeto com status. | @throws Error nos ramos que rejeitam a operação; blocos catch mantêm o tratamento existente. */ async () => {
       if (message.voice && sender.url?.split('?')[0] !== chrome.runtime.getURL('live-recorder.html')) throw new Error('Inicie o microfone pela extensão.');
-      if((await chrome.storage.local.get('manualCapture')).manualCapture?.active)throw new Error('Interrompa a coleta do manual antes de gravar.');
       await startRecording(message.title, message.voice ? { ...message.voice, tabId: sender.tab?.id, targetTabId: message.targetTabId } : null); return { status: 'started' }; },
     PAUSE_RECORDING: /* Atualiza a pausa e confirma o estado ao remetente. | @returns objeto com status. */ async () => { await pauseRecording(message.pause); return { status: 'paused_updated' }; },
     FINISH_RECORDING: /* Solicita a finalização preservando a escolha de enviar ou ignorar o áudio pendente. | @returns resultado de finishRecording(...). */ () => finishRecording(!!message.skipAudio),
@@ -602,8 +601,8 @@ chrome.runtime.onMessageExternal?.addListener(/* Recebe o evento do navegador/Ch
   enqueue(async()=>{
     await storageReady;
     if(typeof message.access!=='string' || typeof message.refresh!=='string')throw new Error('Sessão inválida. Entre novamente.');
-    const state=await chrome.storage.local.get(['apiBase','isRecording','playback','manualCapture']);
-    if(state.isRecording || state.playback || state.manualCapture?.active)throw new Error('Finalize a gravação ou o tutorial antes de trocar de conta.');
+    const state=await chrome.storage.local.get(['apiBase','isRecording','playback']);
+    if(state.isRecording || state.playback)throw new Error('Finalize a gravação ou o tutorial antes de trocar de conta.');
     const response=await fetch(DEFAULT_API_BASE+'/auth/me/',{headers:{Authorization:'Bearer '+message.access}});
     if(!response.ok)throw new Error('Sua sessão expirou. Entre novamente.');
     const user=await response.json();
@@ -612,5 +611,3 @@ chrome.runtime.onMessageExternal?.addListener(/* Recebe o evento do navegador/Ch
   }).then(respond,error=>respond({success:false,error:error.message}));
   return true;
 });
-
-installManualCapture(recordingApiFetch, enqueue);

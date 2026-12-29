@@ -33,8 +33,7 @@
         "theme.js",
         "targets.js",
         "content.js",
-        "playback.js",
-        "manual-bridge.js"
+        "playback.js"
       ],
       "run_at": "document_start"
     }

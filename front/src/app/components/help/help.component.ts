@@ -58,7 +58,6 @@ export class HelpComponent {
     {question: 'Onde vejo os treinamentos que recebi?', answer: 'Abra Meus treinamentos e clique em Atualizar lista. Se a atribuição não aparecer, confirme com o responsável se ela foi feita para a conta com que você entrou.'},
     {question: 'Por que o Me guie não abre o sistema?', answer: 'O Me guie interativo exige a extensão Chrome conectada e um ambiente de teste autorizado. Em treinamentos por capturas, siga os passos no próprio OCTOR.'},
     {question: 'Como conecto a extensão?', answer: 'No Chrome, abra o painel lateral do OCTOR e selecione Entrar pelo navegador. Confirme o vínculo na tela Minha conta.'},
-    {question: 'Posso fechar a tela enquanto o manual é gerado?', answer: 'Sim. Volte ao Manual por URL para consultar o status. Se a geração falhar, você pode tentar novamente usando as capturas existentes.'},
     {question: 'Como exporto um guia?', answer: 'Abra o guia, clique em Imprimir / PDF e selecione Salvar como PDF na janela do navegador.'},
   ];
   subject = '';
